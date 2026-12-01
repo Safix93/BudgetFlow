@@ -2,6 +2,8 @@ package com.budgetflow.app.domain
 
 import com.budgetflow.app.data.Category
 import com.budgetflow.app.data.Expense
+import com.budgetflow.app.i18n.I18n
+import com.budgetflow.app.i18n.tr
 import com.budgetflow.app.util.formatMoney
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -51,7 +53,7 @@ data class Insights(
 )
 
 object Analytics {
-    private val FR = Locale.FRANCE
+    private val FR: Locale get() = I18n.locale
 
     fun inMonth(expenses: List<Expense>, month: YearMonth) =
         expenses.filter { YearMonth.from(it.date) == month }
@@ -176,28 +178,43 @@ object Analytics {
         val tips = mutableListOf<Tip>()
 
         if (current.isEmpty()) {
-            tips += Tip("👋", "Commencez à suivre", "Ajoutez vos premières dépenses pour recevoir des conseils personnalisés.", TipSeverity.INFO)
+            tips += Tip(
+                "👋", tr("Commencez à suivre", "Start tracking"),
+                tr("Ajoutez vos premières dépenses pour recevoir des conseils personnalisés.", "Add your first expenses to get personalised tips."),
+                TipSeverity.INFO,
+            )
             return tips
         }
 
         if (forecast == null) {
             tips += Tip(
-                "⏳", "Prévision bientôt disponible",
-                "La prévision de fin de mois apparaîtra après ${MIN_DAYS_WITHOUT_HISTORY} jours de suivi. " +
-                    "D'ici là, gardez un œil sur votre dépense quotidienne conseillée : ${formatMoney(allowance)}.",
+                "⏳", tr("Prévision bientôt disponible", "Forecast coming soon"),
+                tr(
+                    "La prévision de fin de mois apparaîtra après ${MIN_DAYS_WITHOUT_HISTORY} jours de suivi. " +
+                        "D'ici là, gardez un œil sur votre dépense quotidienne conseillée : ${formatMoney(allowance)}.",
+                    "Your end-of-month forecast will appear after ${MIN_DAYS_WITHOUT_HISTORY} days of tracking. " +
+                        "Until then, keep an eye on your recommended daily spending: ${formatMoney(allowance)}.",
+                ),
                 TipSeverity.INFO,
             )
         } else if (forecast > budget) {
             tips += Tip(
-                "📉", "Risque de dépassement",
-                "À ce rythme vous dépenserez ${formatMoney(forecast)} ce mois-ci, soit ${formatMoney(forecast - budget)} au-delà du budget. " +
-                    "Limitez-vous à ${formatMoney(allowance)} par jour pour rester dans les clous.",
+                "📉", tr("Risque de dépassement", "Risk of overspending"),
+                tr(
+                    "À ce rythme vous dépenserez ${formatMoney(forecast)} ce mois-ci, soit ${formatMoney(forecast - budget)} au-delà du budget. " +
+                        "Limitez-vous à ${formatMoney(allowance)} par jour pour rester dans les clous.",
+                    "At this pace you will spend ${formatMoney(forecast)} this month, ${formatMoney(forecast - budget)} over budget. " +
+                        "Keep to ${formatMoney(allowance)} a day to stay on track.",
+                ),
                 TipSeverity.WARNING,
             )
         } else {
             tips += Tip(
-                "✅", "Sur la bonne voie",
-                "Votre prévision (${formatMoney(forecast)}) reste sous le budget. Vous pourriez épargner environ ${formatMoney(budget - forecast)}.",
+                "✅", tr("Sur la bonne voie", "On track"),
+                tr(
+                    "Votre prévision (${formatMoney(forecast)}) reste sous le budget. Vous pourriez épargner environ ${formatMoney(budget - forecast)}.",
+                    "Your forecast (${formatMoney(forecast)}) stays under budget. You could save about ${formatMoney(budget - forecast)}.",
+                ),
                 TipSeverity.POSITIVE,
             )
         }
@@ -210,7 +227,10 @@ object Analytics {
                 val pct = ((share.cents - before) * 100 / before)
                 tips += Tip(
                     share.category.emoji, "${share.category.label} : +$pct %",
-                    "Ce poste a augmenté de ${formatMoney(share.cents - before)} par rapport au mois dernier.",
+                    tr(
+                        "Ce poste a augmenté de ${formatMoney(share.cents - before)} par rapport au mois dernier.",
+                        "This category is up ${formatMoney(share.cents - before)} on last month.",
+                    ),
                     TipSeverity.WARNING,
                 )
             }
@@ -219,8 +239,11 @@ object Analytics {
         top.firstOrNull()?.takeIf { it.share > 0.35f && it.category != Category.HOUSING }?.let {
             val saving = (it.cents * 0.15).roundToLong()
             tips += Tip(
-                "🎯", "Catégorie la plus coûteuse",
-                "${it.category.label} représente ${(it.share * 100).toInt()} % de vos dépenses. Réduire ce poste de 15 % libérerait ${formatMoney(saving)}.",
+                "🎯", tr("Catégorie la plus coûteuse", "Most expensive category"),
+                tr(
+                    "${it.category.label} représente ${(it.share * 100).toInt()} % de vos dépenses. Réduire ce poste de 15 % libérerait ${formatMoney(saving)}.",
+                    "${it.category.label} makes up ${(it.share * 100).toInt()}% of your spending. Cutting it by 15% would free up ${formatMoney(saving)}.",
+                ),
                 TipSeverity.INFO,
             )
         }
@@ -228,8 +251,11 @@ object Analytics {
         current.filter { it.category == Category.FOOD }.let { food ->
             if (food.size >= 8 && food.sumOf { it.amountCents } / food.size < 1_500) {
                 tips += Tip(
-                    "🥡", "Petits achats fréquents",
-                    "${food.size} petites dépenses alimentaires ce mois-ci. Préparer vos repas 2 jours par semaine peut faire une vraie différence.",
+                    "🥡", tr("Petits achats fréquents", "Frequent small purchases"),
+                    tr(
+                        "${food.size} petites dépenses alimentaires ce mois-ci. Préparer vos repas 2 jours par semaine peut faire une vraie différence.",
+                        "${food.size} small food purchases this month. Preparing your meals 2 days a week can make a real difference.",
+                    ),
                     TipSeverity.INFO,
                 )
             }
@@ -237,14 +263,21 @@ object Analytics {
 
         if (weekendShare > 0.45f) {
             tips += Tip(
-                "🗓️", "Effet week-end",
-                "${(weekendShare * 100).toInt()} % de vos dépenses ont lieu le week-end. Fixez-vous une enveloppe dédiée.",
+                "🗓️", tr("Effet week-end", "Weekend effect"),
+                tr(
+                    "${(weekendShare * 100).toInt()} % de vos dépenses ont lieu le week-end. Fixez-vous une enveloppe dédiée.",
+                    "${(weekendShare * 100).toInt()}% of your spending happens at the weekend. Set yourself a dedicated budget.",
+                ),
                 TipSeverity.INFO,
             )
         }
 
         if (spent > budget) {
-            tips += Tip("🚨", "Budget dépassé", "Reportez les achats non essentiels au mois prochain.", TipSeverity.WARNING)
+            tips += Tip(
+                "🚨", tr("Budget dépassé", "Budget exceeded"),
+                tr("Reportez les achats non essentiels au mois prochain.", "Postpone non-essential purchases to next month."),
+                TipSeverity.WARNING,
+            )
         }
         return tips
     }

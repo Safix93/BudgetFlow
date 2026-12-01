@@ -8,6 +8,7 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.budgetflow.app.data.Expense
+import com.budgetflow.app.i18n.tr
 import com.budgetflow.app.util.formatMoney
 import java.io.File
 import java.io.FileOutputStream
@@ -39,7 +40,7 @@ object Exporter {
             putExtra(Intent.EXTRA_SUBJECT, "Export BudgetFlow")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        return Intent.createChooser(send, "Exporter les dépenses")
+        return Intent.createChooser(send, tr("Exporter les dépenses", "Export expenses"))
     }
 
     // ---------- PDF (API Android native, aucune dépendance) ----------
@@ -66,15 +67,15 @@ object Exporter {
             val c = page!!.canvas
             y = margin + 10
             if (pageNo == 1) {
-                c.drawText("BudgetFlow — Relevé des dépenses", margin, y + 10, title)
+                c.drawText(tr("BudgetFlow — Relevé des dépenses", "BudgetFlow — Expense statement"), margin, y + 10, title)
                 y += 26
-                c.drawText("Généré le ${LocalDate.now().format(DATE)} · ${expenses.size} transactions · Total ${formatMoney(expenses.sumOf { it.amountCents })}", margin, y + 6, body)
+                c.drawText(tr("Généré le", "Generated on") + " ${LocalDate.now().format(DATE)} · ${expenses.size} transactions · Total ${formatMoney(expenses.sumOf { it.amountCents })}", margin, y + 6, body)
                 y += 28
             }
             c.drawText("Date", cols[0], y, header)
-            c.drawText("Catégorie", cols[1], y, header)
+            c.drawText(tr("Catégorie", "Category"), cols[1], y, header)
             c.drawText("Description", cols[2], y, header)
-            c.drawText("Montant", amountX, y, Paint(header).apply { textAlign = Paint.Align.RIGHT })
+            c.drawText(tr("Montant", "Amount"), amountX, y, Paint(header).apply { textAlign = Paint.Align.RIGHT })
             y += 6
             c.drawLine(margin, y, amountX, y, line)
             y += 16
@@ -104,7 +105,7 @@ object Exporter {
         fun numCell(r: Int, c: Int, v: String, style: Int) = """<c r="${col(c)}$r" s="$style"><v>$v</v></c>"""
 
         val rows = StringBuilder()
-        rows.append("""<row r="1">${strCell(1, 0, "Date", 1)}${strCell(1, 1, "Catégorie", 1)}${strCell(1, 2, "Description", 1)}${strCell(1, 3, "Montant (€)", 1)}</row>""")
+        rows.append("""<row r="1">${strCell(1, 0, "Date", 1)}${strCell(1, 1, tr("Catégorie", "Category"), 1)}${strCell(1, 2, "Description", 1)}${strCell(1, 3, tr("Montant (€)", "Amount (€)"), 1)}</row>""")
         expenses.forEachIndexed { i, e ->
             val r = i + 2
             // Date Excel = nombre de jours depuis 1899-12-30
@@ -155,7 +156,7 @@ object Exporter {
 </Relationships>""",
             "xl/workbook.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="Dépenses" sheetId="1" r:id="rId1"/></sheets>
+<sheets><sheet name="${esc(tr("Dépenses", "Expenses"))}" sheetId="1" r:id="rId1"/></sheets>
 </workbook>""",
             "xl/_rels/workbook.xml.rels" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">

@@ -28,8 +28,8 @@ fun formatMoneyShort(cents: Long): String {
 /** Analyse "12,50", "12.5" ou "1 200" → centimes. Renvoie null si invalide. */
 fun parseAmountToCents(input: String): Long? {
     val cleaned = input.trim()
-        .replace(" ", "")
-        .replace(" ", "")
+        .replace(" ", "")
+        .replace(" ", "")
         .replace(" ", "")
         .replace(',', '.')
     if (cleaned.isEmpty() || cleaned.count { it == '.' } > 1) return null
