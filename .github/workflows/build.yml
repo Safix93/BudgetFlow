@@ -1,0 +1,228 @@
+# BudgetFlow : compilation, visuels et publication automatiques.
+#
+# - À chaque envoi sur main :
+#     · « visuels » génère les images du README et le Gradle Wrapper s'ils manquent ou ont changé ;
+#     · « controle » compile l'app et lance les tests (APK de test dans Artifacts).
+#       Le rapport est publié sur la branche « ci-logs » (fichier build-report.md).
+# - À chaque Release publiée (tag v1.0.0, v1.0.1…) : APK signé ajouté à la Release.
+#   Lien permanent : https://github.com/Safix93/BudgetFlow/releases/latest/download/budgetflow.apk
+#
+# Secrets requis pour les Releases (Settings › Secrets and variables › Actions) :
+#   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+
+name: Construire l'APK
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------- visuels
+  visuels:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Polices (Inter, emojis)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq fonts-inter fonts-noto-color-emoji
+          pip install --quiet pillow
+
+      - name: Images du README
+        run: |
+          python3 docs/generate_assets.py
+          python3 - <<'EOF'
+          from PIL import Image
+          import glob
+          for p in glob.glob("docs/screenshots/phone_*.png"):
+              im = Image.open(p).convert("RGB")
+              im.resize((540, 960), Image.LANCZOS).save(p, optimize=True)
+          EOF
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Gradle Wrapper
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            mkdir -p /tmp/wr && cd /tmp/wr && touch settings.gradle
+            gradle wrapper --gradle-version 8.13 --no-validate-url -q
+            cp gradlew gradlew.bat "$GITHUB_WORKSPACE/"
+            mkdir -p "$GITHUB_WORKSPACE/gradle/wrapper"
+            cp gradle/wrapper/gradle-wrapper.jar "$GITHUB_WORKSPACE/gradle/wrapper/"
+            chmod +x "$GITHUB_WORKSPACE/gradlew"
+          fi
+
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar
+          if git diff --cached --quiet; then echo "Rien à enregistrer"; exit 0; fi
+          git commit -m "Images du README et Gradle Wrapper (générés automatiquement)"
+          git pull --rebase -q origin main
+          git push
+
+  # ---------------------------------------------------------------- contrôle
+  controle:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Installer le SDK Android 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Compilation et tests
+        id: build
+        run: |
+          set +e
+          gradle assembleDebug testDebugUnitTest --console=plain --stacktrace > build.log 2>&1
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          tail -40 build.log
+
+      - name: Rapport de compilation
+        if: always()
+        run: |
+          CODE="${{ steps.build.outputs.code }}"
+          {
+            echo "# Rapport de compilation"
+            echo
+            echo "- Commit : ${{ github.sha }}"
+            echo "- Date : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            if [ "$CODE" = "0" ]; then echo "- Résultat : SUCCÈS"; else echo "- Résultat : ÉCHEC (code $CODE)"; fi
+            echo
+            echo "## Erreurs Kotlin / ressources"
+            echo '```'
+            grep -E "^e: |error: |ERROR:|AAPT: error|Unresolved reference" build.log | sed "s#file://$GITHUB_WORKSPACE/##; s#$GITHUB_WORKSPACE/##" | head -150
+            echo '```'
+            echo
+            echo "## Tests"
+            echo '```'
+            grep -E "Test.*(FAILED|PASSED)|tests completed|AssertionError" build.log | head -60
+            echo '```'
+            echo
+            echo "## Ce qui a échoué"
+            echo '```'
+            grep -A 25 "What went wrong" build.log | sed "s#$GITHUB_WORKSPACE/##g" | head -80
+            echo '```'
+            echo
+            echo "## Fin du journal"
+            echo '```'
+            tail -60 build.log | sed "s#$GITHUB_WORKSPACE/##g"
+            echo '```'
+          } > build-report.md
+          cat build-report.md >> "$GITHUB_STEP_SUMMARY"
+
+          mkdir -p /tmp/report && cp build-report.md /tmp/report/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan ci-logs-tmp
+          git rm -rq --cached . > /dev/null 2>&1 || true
+          cp /tmp/report/build-report.md ./build-report.md
+          git add build-report.md
+          git commit -qm "Rapport de compilation ${{ github.sha }}"
+          git push -qf origin HEAD:ci-logs
+
+      - name: APK de test
+        if: steps.build.outputs.code == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: BudgetFlow-test-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Échec si la compilation a échoué
+        if: steps.build.outputs.code != '0'
+        run: exit 1
+
+  # ---------------------------------------------------------------- publication
+  release:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier les secrets de signature
+        if: env.KEYSTORE_BASE64 == ''
+        run: |
+          echo "::error::Secret KEYSTORE_BASE64 manquant. Ajoutez les 4 secrets de signature (voir README)."
+          exit 1
+
+      - name: Numéro de version
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          echo "VERSION_NAME=${TAG#v}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Installer le SDK Android 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Préparer la signature
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > app/release.jks
+          cat > keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          EOF
+
+      - name: Construire l'APK signé
+        run: |
+          gradle assembleRelease --console=plain
+          cp app/build/outputs/apk/release/app-release.apk budgetflow.apk
+          sha256sum budgetflow.apk > budgetflow.apk.sha256
+
+      - name: Effacer le keystore
+        if: always()
+        run: rm -f app/release.jks keystore.properties
+
+      - name: Joindre l'APK à la Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            budgetflow.apk
+            budgetflow.apk.sha256
+
