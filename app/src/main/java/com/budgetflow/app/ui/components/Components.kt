@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.components
 
+import com.budgetflow.app.i18n.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -122,18 +123,18 @@ fun ExpenseRow(
         Text("−" + formatMoney(expense.amountCents), style = MaterialTheme.typography.titleMedium)
         if (onEdit != null || onDelete != null) {
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "Actions") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, tr("Actions", "Actions")) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     onEdit?.let {
                         DropdownMenuItem(
-                            text = { Text("Modifier") },
+                            text = { Text(tr("Modifier", "Edit")) },
                             leadingIcon = { Icon(Icons.Outlined.Edit, null) },
                             onClick = { menu = false; it() },
                         )
                     }
                     onDelete?.let {
                         DropdownMenuItem(
-                            text = { Text("Supprimer", color = MaterialTheme.colorScheme.error) },
+                            text = { Text(tr("Supprimer", "Delete"), color = MaterialTheme.colorScheme.error) },
                             leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error) },
                             onClick = { menu = false; it() },
                         )

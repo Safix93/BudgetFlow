@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.screens
 
+import com.budgetflow.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,7 +64,7 @@ fun HomeScreen(vm: MainViewModel, columns: Int, onSeeAll: () -> Unit, onEdit: (L
     ) {
         item(span = { full }) {
             Column {
-                Text("Bonjour 👋", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Bonjour 👋", "Hello 👋"), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(summary.month.labelLong(), style = MaterialTheme.typography.headlineMedium)
             }
         }
@@ -77,32 +78,32 @@ fun HomeScreen(vm: MainViewModel, columns: Int, onSeeAll: () -> Unit, onEdit: (L
                         .background(Brush.linearGradient(listOf(Blue600, Blue700, Color(0xFF312E81))))
                         .padding(24.dp)
                 ) {
-                    Text("Solde mensuel restant", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Solde mensuel restant", "Remaining this month"), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(6.dp))
                     AnimatedMoney(summary.remainingCents, MaterialTheme.typography.displaySmall, Color.White)
                     Spacer(Modifier.height(18.dp))
                     BudgetProgress(summary.progress)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${(summary.progress * 100).toInt()} % utilisé", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
-                        Text("Budget ${formatMoney(summary.budgetCents)}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+                        Text(tr("${(summary.progress * 100).toInt()} % utilisé", "${(summary.progress * 100).toInt()}% used"), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+                        Text(tr("Budget ${formatMoney(summary.budgetCents)}", "Budget ${formatMoney(summary.budgetCents)}"), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
         }
 
         val cards = listOf(
-            Triple("Dépenses du mois", Icons.Outlined.ShoppingBag, Danger) to summary.spentCents,
-            Triple("Budget total", Icons.Outlined.AccountBalanceWallet, Blue600) to summary.budgetCents,
+            Triple(tr("Dépenses du mois", "Spent this month"), Icons.Outlined.ShoppingBag, Danger) to summary.spentCents,
+            Triple(tr("Budget total", "Total budget"), Icons.Outlined.AccountBalanceWallet, Blue600) to summary.budgetCents,
             Triple("Transactions", Icons.AutoMirrored.Outlined.ReceiptLong, Success) to -1L,
-            Triple("Prévision fin de mois", Icons.AutoMirrored.Outlined.TrendingUp, Warning) to (forecast ?: -2L),
+            Triple(tr("Prévision fin de mois", "Month-end forecast"), Icons.AutoMirrored.Outlined.TrendingUp, Warning) to (forecast ?: -2L),
         )
         items(cards, span = { GridItemSpan(1) }) { (meta, value) ->
             StatCard(meta.second, meta.third, meta.first, value = {
                 when (value) {
                     -1L -> Text("${summary.transactionCount}", style = MaterialTheme.typography.titleLarge)
                     // Pas encore assez de recul pour prévoir (début de mois, aucun historique)
-                    -2L -> Text("Après ${Analytics.MIN_DAYS_WITHOUT_HISTORY} jours", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    -2L -> Text(tr("Après ${Analytics.MIN_DAYS_WITHOUT_HISTORY} jours", "After ${Analytics.MIN_DAYS_WITHOUT_HISTORY} days"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     else -> AnimatedMoney(value, MaterialTheme.typography.titleLarge)
                 }
             })
@@ -110,14 +111,14 @@ fun HomeScreen(vm: MainViewModel, columns: Int, onSeeAll: () -> Unit, onEdit: (L
 
         item(span = { full }) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle("Dernières dépenses", Modifier.weight(1f))
-                TextButton(onClick = onSeeAll) { Text("Tout voir") }
+                SectionTitle(tr("Dernières dépenses", "Recent expenses"), Modifier.weight(1f))
+                TextButton(onClick = onSeeAll) { Text(tr("Tout voir", "See all")) }
             }
         }
 
         if (recent.isEmpty()) {
             item(span = { full }) {
-                EmptyState("💸", "Aucune dépense", "Touchez « + Dépense » pour enregistrer votre première dépense.")
+                EmptyState("💸", tr("Aucune dépense", "No expenses"), tr("Touchez « + Dépense » pour enregistrer votre première dépense.", "Tap “+ Expense” to record your first expense."))
             }
         } else {
             item(span = { full }) {

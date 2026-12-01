@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.components
 
+import com.budgetflow.app.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -192,7 +193,7 @@ fun MonthlyBarChart(data: List<MonthTotal>, budgetCents: Long, modifier: Modifie
         }
         if (budgetCents > 0) {
             Spacer(Modifier.height(6.dp))
-            Text("- - -  Budget mensuel (${formatMoneyShort(budgetCents)})", style = MaterialTheme.typography.labelMedium, color = budgetColor)
+            Text(tr("- - -  Budget mensuel (${formatMoneyShort(budgetCents)})", "- - -  Monthly budget (${formatMoneyShort(budgetCents)})"), style = MaterialTheme.typography.labelMedium, color = budgetColor)
         }
     }
 }

@@ -27,6 +27,7 @@
 - **Objectifs d'épargne :** fixez un montant et une date, choisissez de mettre de côté chaque jour, semaine ou mois ; BudgetFlow calcule combien épargner, et les boutons + / − suivent votre progression en %
 - **Alertes budget :** notification à 50 %, 75 % et 100 % du budget
 - **Export :** PDF et Excel (.xlsx)
+- **Français ou anglais :** choisissez la langue dans Réglages › Langue (ou laissez celle du téléphone)
 - **Confort :** mode clair, sombre ou automatique ; smartphones et tablettes (Android 8.0 et plus)
 
 ## Confidentialité
