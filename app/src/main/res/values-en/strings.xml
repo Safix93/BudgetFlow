@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BudgetFlow</string>
+    <string name="channel_budget_name">Budget alerts</string>
+    <string name="channel_budget_desc" formatted="false">Notifies you when 50%, 75% or 100% of your monthly budget is reached</string>
+</resources>
