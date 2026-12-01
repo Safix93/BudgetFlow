@@ -34,10 +34,39 @@ class AnalyticsTest {
         assertEquals(7000L, s.remainingCents)
     }
 
-    @Test fun forecastIsLinearWithoutHistory() {
+    @Test fun forecastExtrapolatesVariableSpendingWithoutHistory() {
         val day15 = LocalDate.of(2026, 4, 15) // avril = 30 jours
         val list = listOf(Expense(1, 15_000, Category.FOOD, day15, "x"))
+        // 150 € en 15 jours = 10 €/jour, 15 jours restants → 300 €
         assertEquals(30_000L, Analytics.forecast(list, day15))
+    }
+
+    @Test fun noForecastOnFirstDaysWithoutHistory() {
+        // Bug corrigé : le 1er du mois, 815 € saisis donnaient 815 × 31 = 25 265 €
+        val day1 = LocalDate.of(2026, 12, 1)
+        val list = listOf(Expense(1, 81_500, Category.FOOD, day1, "courses du mois"))
+        assertNull(Analytics.forecast(list, day1))
+    }
+
+    @Test fun rentIsNeverExtrapolated() {
+        val day10 = LocalDate.of(2026, 4, 10)
+        val list = listOf(
+            Expense(1, 80_000, Category.HOUSING, day10.withDayOfMonth(2), "loyer"),
+            Expense(2, 10_000, Category.FOOD, day10, "courses"),
+        )
+        // 800 € de loyer une seule fois + 100 € / 10 jours = 10 €/jour × 20 jours restants
+        assertEquals(110_000L, Analytics.forecast(list, day10))
+    }
+
+    @Test fun earlyMonthLeansOnHistory() {
+        val day1 = LocalDate.of(2026, 12, 1)
+        val list = listOf(
+            Expense(1, 81_500, Category.FOOD, day1, "gros plein de courses"),
+            Expense(2, 120_000, Category.FOOD, LocalDate.of(2026, 11, 15), "novembre"),
+        )
+        val f = Analytics.forecast(list, day1)!!
+        // Le rythme de novembre (1 200 € / 30 j) domine : pas d'explosion à 25 000 €
+        assertTrue("prévision $f", f in 150_000L..250_000L)
     }
 
     @Test fun forecastNeverBelowSpent() {
@@ -46,7 +75,7 @@ class AnalyticsTest {
             Expense(1, 90_000, Category.FOOD, day, "x"),
             Expense(2, 1_000, Category.FOOD, day.minusMonths(1), "y"),
         )
-        assertTrue(Analytics.forecast(list, day) >= 90_000)
+        assertTrue(Analytics.forecast(list, day)!! >= 90_000)
     }
 
     @Test fun evolutionPercent() {

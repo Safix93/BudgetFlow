@@ -39,8 +39,9 @@ enum class TipSeverity { INFO, WARNING, POSITIVE }
 data class Tip(val emoji: String, val title: String, val text: String, val severity: TipSeverity)
 
 data class Insights(
-    val forecastCents: Long,
-    val forecastVsBudget: Long,
+    /** null tant qu'il n'y a pas assez de recul (début de mois sans historique). */
+    val forecastCents: Long?,
+    val forecastVsBudget: Long?,
     val dailyAllowanceCents: Long,
     val topCategories: List<CategoryShare>,
     val busiestDay: String?,
@@ -83,25 +84,49 @@ object Analytics {
         )
     }
 
+    /** Nombre minimal de jours du mois écoulés pour extrapoler sans historique. */
+    const val MIN_DAYS_WITHOUT_HISTORY = 7
+
     /**
-     * Prévision de fin de mois : moyenne pondérée entre le rythme actuel (projection linéaire)
-     * et la moyenne des 3 mois précédents. Le poids du rythme actuel augmente au fil du mois.
+     * Catégories de charges fixes, payées une fois par mois (loyer…) : elles comptent
+     * pour leur montant réel et ne sont jamais extrapolées au reste du mois.
      */
-    fun forecast(expenses: List<Expense>, today: LocalDate = LocalDate.now()): Long {
+    private val FIXED = setOf(Category.HOUSING)
+
+    private fun variableCents(list: List<Expense>) = list.filter { it.category !in FIXED }.sumOf { it.amountCents }
+
+    /**
+     * Prévision de fin de mois = déjà dépensé + rythme quotidien estimé × jours restants.
+     *
+     * - Les charges fixes (logement) ne sont pas extrapolées.
+     * - Le rythme quotidien mélange le rythme du mois en cours et celui des 3 mois précédents ;
+     *   le mois en cours ne compte pas les 3 premiers jours, puis pèse au plus 70 % (dès le 14e jour).
+     * - Sans historique, il faut au moins [MIN_DAYS_WITHOUT_HISTORY] jours écoulés :
+     *   avant, la fonction renvoie null (pas assez de recul pour une prévision fiable).
+     */
+    fun forecast(expenses: List<Expense>, today: LocalDate = LocalDate.now()): Long? {
         val month = YearMonth.from(today)
-        val spent = inMonth(expenses, month).sumOf { it.amountCents }
-        val day = today.dayOfMonth
-        val days = month.lengthOfMonth()
-        val linear = spent.toDouble() / day * days
+        val current = inMonth(expenses, month).filter { !it.date.isAfter(today) }
+        val spent = current.sumOf { it.amountCents }
+        val elapsed = today.dayOfMonth
+        val remaining = month.lengthOfMonth() - elapsed
+        val currentDaily = variableCents(current).toDouble() / elapsed
 
-        val history = (1..3).map { inMonth(expenses, month.minusMonths(it.toLong())).sumOf { e -> e.amountCents } }
-            .filter { it > 0 }
-        if (history.isEmpty()) return linear.roundToLong()
+        val historyDaily = (1..3).mapNotNull { back ->
+            val m = month.minusMonths(back.toLong())
+            val list = inMonth(expenses, m)
+            if (list.isEmpty()) null else variableCents(list).toDouble() / m.lengthOfMonth()
+        }
 
-        val histAvg = history.average()
-        val w = day.toDouble() / days
-        // Ne jamais prévoir moins que ce qui est déjà dépensé
-        return maxOf(spent.toDouble(), w * linear + (1 - w) * histAvg).roundToLong()
+        val daily = if (historyDaily.isNotEmpty()) {
+            // Poids du mois en cours : 0 les 3 premiers jours, puis jusqu'à 70 % au 14e jour
+            val w = 0.7 * ((elapsed - 3) / 11.0).coerceIn(0.0, 1.0)
+            w * currentDaily + (1 - w) * historyDaily.average()
+        } else {
+            if (elapsed < MIN_DAYS_WITHOUT_HISTORY) return null
+            currentDaily
+        }
+        return spent + (daily * remaining).roundToLong()
     }
 
     fun insights(expenses: List<Expense>, budget: Long, today: LocalDate = LocalDate.now()): Insights {
@@ -128,7 +153,7 @@ object Analytics {
 
         return Insights(
             forecastCents = forecast,
-            forecastVsBudget = forecast - budget,
+            forecastVsBudget = forecast?.let { it - budget },
             dailyAllowanceCents = allowance,
             topCategories = top.take(3),
             busiestDay = busiest,
@@ -144,7 +169,7 @@ object Analytics {
         top: List<CategoryShare>,
         spent: Long,
         budget: Long,
-        forecast: Long,
+        forecast: Long?,
         allowance: Long,
         weekendShare: Float,
     ): List<Tip> {
@@ -155,7 +180,14 @@ object Analytics {
             return tips
         }
 
-        if (forecast > budget) {
+        if (forecast == null) {
+            tips += Tip(
+                "⏳", "Prévision bientôt disponible",
+                "La prévision de fin de mois apparaîtra après ${MIN_DAYS_WITHOUT_HISTORY} jours de suivi. " +
+                    "D'ici là, gardez un œil sur votre dépense quotidienne conseillée : ${formatMoney(allowance)}.",
+                TipSeverity.INFO,
+            )
+        } else if (forecast > budget) {
             tips += Tip(
                 "📉", "Risque de dépassement",
                 "À ce rythme vous dépenserez ${formatMoney(forecast)} ce mois-ci, soit ${formatMoney(forecast - budget)} au-delà du budget. " +
