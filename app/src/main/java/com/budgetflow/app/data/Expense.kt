@@ -26,4 +26,6 @@ class Converters {
     @TypeConverter fun toDate(value: Long): LocalDate = LocalDate.ofEpochDay(value)
     @TypeConverter fun fromCategory(value: Category): String = value.key
     @TypeConverter fun toCategory(value: String): Category = Category.fromKey(value)
+    @TypeConverter fun fromFrequency(value: SavingFrequency): String = value.key
+    @TypeConverter fun toFrequency(value: String): SavingFrequency = SavingFrequency.fromKey(value)
 }
