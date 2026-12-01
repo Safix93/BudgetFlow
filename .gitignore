@@ -1,0 +1,10 @@
+# Ne jamais versionner les secrets
+keystore.properties
+*.jks
+*.keystore
+/build
+/app/build
+.gradle
+local.properties
+.idea
+*.iml
