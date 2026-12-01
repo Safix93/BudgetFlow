@@ -95,12 +95,16 @@ fun HomeScreen(vm: MainViewModel, columns: Int, onSeeAll: () -> Unit, onEdit: (L
             Triple("Dépenses du mois", Icons.Outlined.ShoppingBag, Danger) to summary.spentCents,
             Triple("Budget total", Icons.Outlined.AccountBalanceWallet, Blue600) to summary.budgetCents,
             Triple("Transactions", Icons.AutoMirrored.Outlined.ReceiptLong, Success) to -1L,
-            Triple("Prévision fin de mois", Icons.AutoMirrored.Outlined.TrendingUp, Warning) to forecast,
+            Triple("Prévision fin de mois", Icons.AutoMirrored.Outlined.TrendingUp, Warning) to (forecast ?: -2L),
         )
         items(cards, span = { GridItemSpan(1) }) { (meta, value) ->
             StatCard(meta.second, meta.third, meta.first, value = {
-                if (value < 0) Text("${summary.transactionCount}", style = MaterialTheme.typography.titleLarge)
-                else AnimatedMoney(value, MaterialTheme.typography.titleLarge)
+                when (value) {
+                    -1L -> Text("${summary.transactionCount}", style = MaterialTheme.typography.titleLarge)
+                    // Pas encore assez de recul pour prévoir (début de mois, aucun historique)
+                    -2L -> Text("Après ${Analytics.MIN_DAYS_WITHOUT_HISTORY} jours", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else -> AnimatedMoney(value, MaterialTheme.typography.titleLarge)
+                }
             })
         }
 

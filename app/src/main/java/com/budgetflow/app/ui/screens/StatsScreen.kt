@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.budgetflow.app.domain.Analytics
 import com.budgetflow.app.domain.Insights
 import com.budgetflow.app.domain.TipSeverity
 import com.budgetflow.app.ui.MainViewModel
@@ -136,13 +137,23 @@ private fun InsightsPanel(ins: Insights, budget: Long) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PanelCard {
             Text("Prévision de fin de mois", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(formatMoney(ins.forecastCents), style = MaterialTheme.typography.headlineMedium)
-            val over = ins.forecastVsBudget > 0
-            Text(
-                if (over) "Dépassement estimé : ${formatMoney(ins.forecastVsBudget)}"
-                else "Marge estimée : ${formatMoney(-ins.forecastVsBudget)} sous le budget de ${formatMoney(budget)}",
-                color = if (over) Danger else Success, style = MaterialTheme.typography.bodyMedium,
-            )
+            val forecast = ins.forecastCents
+            val gap = ins.forecastVsBudget
+            if (forecast == null || gap == null) {
+                Text("Disponible après ${Analytics.MIN_DAYS_WITHOUT_HISTORY} jours", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Il faut quelques jours de dépenses pour estimer votre fin de mois de façon fiable.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                Text(formatMoney(forecast), style = MaterialTheme.typography.headlineMedium)
+                val over = gap > 0
+                Text(
+                    if (over) "Dépassement estimé : ${formatMoney(gap)}"
+                    else "Marge estimée : ${formatMoney(-gap)} sous le budget de ${formatMoney(budget)}",
+                    color = if (over) Danger else Success, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             Spacer(Modifier.height(4.dp))
             Text("Dépense quotidienne conseillée : ${formatMoney(ins.dailyAllowanceCents)}", style = MaterialTheme.typography.bodyMedium)
         }
