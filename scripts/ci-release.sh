@@ -10,8 +10,8 @@ if [ -z "${KEYSTORE_BASE64:-}" ]; then
   exit 1
 fi
 
-# Tag « v1.2.3 » → version 1.2.3 ; tout autre tag → version 1.0.<numéro d'exécution>
-if [[ "$TAG" =~ ^v?([0-9]+(\.[0-9]+)*)$ ]]; then
+# Tag « v1.2.3 » ou « V1.2.3 » → version 1.2.3 ; tout autre tag → version 1.0.<numéro d'exécution>
+if [[ "$TAG" =~ ^[vV]?([0-9]+(\.[0-9]+)*)$ ]]; then
   export VERSION_NAME="${BASH_REMATCH[1]}"
 else
   export VERSION_NAME="1.0.${RUN_NUMBER}"
