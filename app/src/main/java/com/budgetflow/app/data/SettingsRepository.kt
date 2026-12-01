@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.budgetflow.app.i18n.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -22,6 +23,7 @@ data class Settings(
     val currency: String = "EUR",
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val notificationsEnabled: Boolean = true,
+    val language: AppLanguage = AppLanguage.SYSTEM,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -30,6 +32,7 @@ class SettingsRepository(private val context: Context) {
         val CURRENCY = stringPreferencesKey("currency")
         val THEME = stringPreferencesKey("theme_mode")
         val NOTIFS = booleanPreferencesKey("notifications_enabled")
+        val LANGUAGE = stringPreferencesKey("language")
         val ALERT_MONTH = stringPreferencesKey("alert_month")
         val ALERT_LEVEL = intPreferencesKey("alert_level")
     }
@@ -40,6 +43,7 @@ class SettingsRepository(private val context: Context) {
             currency = p[Keys.CURRENCY] ?: "EUR",
             themeMode = p[Keys.THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             notificationsEnabled = p[Keys.NOTIFS] ?: true,
+            language = p[Keys.LANGUAGE]?.let { runCatching { AppLanguage.valueOf(it) }.getOrNull() } ?: AppLanguage.SYSTEM,
         )
     }
 
@@ -48,6 +52,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setBudget(cents: Long) = context.dataStore.edit { it[Keys.BUDGET] = cents }
     suspend fun setTheme(mode: ThemeMode) = context.dataStore.edit { it[Keys.THEME] = mode.name }
     suspend fun setNotifications(enabled: Boolean) = context.dataStore.edit { it[Keys.NOTIFS] = enabled }
+    suspend fun setLanguage(language: AppLanguage) = context.dataStore.edit { it[Keys.LANGUAGE] = language.name }
 
     /** Dernier palier d'alerte (0, 50, 75, 100) déjà notifié pour le mois donné ("2026-12"). */
     suspend fun lastAlertLevel(monthKey: String): Int {

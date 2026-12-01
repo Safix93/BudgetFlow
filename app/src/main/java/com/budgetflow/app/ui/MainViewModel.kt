@@ -21,6 +21,8 @@ import com.budgetflow.app.domain.Insights
 import com.budgetflow.app.domain.StatsData
 import com.budgetflow.app.export.ExportFormat
 import com.budgetflow.app.export.Exporter
+import com.budgetflow.app.i18n.AppLanguage
+import com.budgetflow.app.i18n.I18n
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,7 +69,8 @@ class MainViewModel(private val app: BudgetFlowApp) : ViewModel() {
     val stats: StateFlow<StatsData?> = expenses.map { Analytics.stats(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val insights: StateFlow<Insights?> = combine(expenses, settingsRepo.settings) { list, s ->
+    // Recalculé aussi au changement de langue (les conseils sont du texte)
+    val insights: StateFlow<Insights?> = combine(expenses, settingsRepo.settings, I18n.langFlow) { list, s, _ ->
         Analytics.insights(list, s.monthlyBudgetCents)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -112,6 +115,7 @@ class MainViewModel(private val app: BudgetFlowApp) : ViewModel() {
     }
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settingsRepo.setTheme(mode) }
     fun setNotifications(enabled: Boolean) = viewModelScope.launch { settingsRepo.setNotifications(enabled) }
+    fun setLanguage(language: AppLanguage) = viewModelScope.launch { settingsRepo.setLanguage(language) }
 
     fun export(format: ExportFormat, onReady: (Intent) -> Unit) = viewModelScope.launch {
         val intent = withContext(Dispatchers.IO) { Exporter.export(app, repo.getAll(), format) }

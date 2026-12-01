@@ -6,13 +6,31 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.budgetflow.app.i18n.tr
 import java.time.LocalDate
 
 /** Rythme auquel l'utilisateur met de l'argent de côté. `key` est stocké en base : ne pas renommer. */
-enum class SavingFrequency(val key: String, val label: String, val unit: String, val unitPlural: String) {
-    DAILY("daily", "Chaque jour", "jour", "jours"),
-    WEEKLY("weekly", "Chaque semaine", "semaine", "semaines"),
-    MONTHLY("monthly", "Chaque mois", "mois", "mois");
+enum class SavingFrequency(val key: String) {
+    DAILY("daily"),
+    WEEKLY("weekly"),
+    MONTHLY("monthly");
+
+    val label: String get() = when (this) {
+        DAILY -> tr("Chaque jour", "Every day")
+        WEEKLY -> tr("Chaque semaine", "Every week")
+        MONTHLY -> tr("Chaque mois", "Every month")
+    }
+    /** « jour », « semaine », « mois » (singulier). */
+    val unit: String get() = when (this) {
+        DAILY -> tr("jour", "day")
+        WEEKLY -> tr("semaine", "week")
+        MONTHLY -> tr("mois", "month")
+    }
+    val unitPlural: String get() = when (this) {
+        DAILY -> tr("jours", "days")
+        WEEKLY -> tr("semaines", "weeks")
+        MONTHLY -> tr("mois", "months")
+    }
 
     companion object {
         fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: MONTHLY

@@ -6,9 +6,12 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Currency
+import com.budgetflow.app.i18n.I18n
+import com.budgetflow.app.i18n.tr
 import java.util.Locale
 
-private val FR = Locale.FRANCE
+/** Locale de formatage (français ou anglais selon la langue de l'app). */
+private val FR: Locale get() = I18n.locale
 
 fun formatMoney(cents: Long, currency: String = "EUR"): String {
     val f = NumberFormat.getCurrencyInstance(FR)
@@ -25,8 +28,8 @@ fun formatMoneyShort(cents: Long): String {
 /** Analyse "12,50", "12.5" ou "1 200" → centimes. Renvoie null si invalide. */
 fun parseAmountToCents(input: String): Long? {
     val cleaned = input.trim()
-        .replace(" ", "")
-        .replace(" ", "")
+        .replace(" ", "")
+        .replace(" ", "")
         .replace(" ", "")
         .replace(',', '.')
     if (cleaned.isEmpty() || cleaned.count { it == '.' } > 1) return null
@@ -37,20 +40,18 @@ fun parseAmountToCents(input: String): Long? {
 
 fun centsToInput(cents: Long): String =
     if (cents % 100 == 0L) (cents / 100).toString()
-    else String.format(FR, "%d,%02d", cents / 100, cents % 100)
+    else String.format(FR, "%d%s%02d", cents / 100, if (I18n.lang == com.budgetflow.app.i18n.Lang.EN) "." else ",", cents % 100)
 
-private val DAY_FMT = DateTimeFormatter.ofPattern("d MMM yyyy", FR)
 fun LocalDate.formatDay(): String {
     val today = LocalDate.now()
     return when (this) {
-        today -> "Aujourd'hui"
-        today.minusDays(1) -> "Hier"
-        else -> format(DAY_FMT)
+        today -> tr("Aujourd'hui", "Today")
+        today.minusDays(1) -> tr("Hier", "Yesterday")
+        else -> format(DateTimeFormatter.ofPattern("d MMM yyyy", FR))
     }
 }
 
-private val LONG_FMT = DateTimeFormatter.ofPattern("d MMMM yyyy", FR)
-fun LocalDate.formatLong(): String = format(LONG_FMT)
+fun LocalDate.formatLong(): String = format(DateTimeFormatter.ofPattern("d MMMM yyyy", FR))
 
 fun YearMonth.labelLong(): String =
     month.getDisplayName(TextStyle.FULL, FR).replaceFirstChar { it.titlecase(FR) } + " " + year

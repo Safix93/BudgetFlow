@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.budgetflow.app.MainActivity
 import com.budgetflow.app.R
 import com.budgetflow.app.data.SettingsRepository
+import com.budgetflow.app.i18n.tr
 import com.budgetflow.app.util.formatMoney
 import java.time.YearMonth
 
@@ -64,12 +65,21 @@ class BudgetAlertManager(
         ) return
 
         val (title, text) = when (level) {
-            100 -> "Budget dépassé 🚨" to
-                "Vous avez dépensé ${formatMoney(spent)} sur ${formatMoney(budget)} ce mois-ci."
-            75 -> "75 % du budget atteint ⚠️" to
-                "Il vous reste ${formatMoney(budget - spent)} jusqu'à la fin du mois."
-            else -> "La moitié du budget est utilisée" to
-                "${formatMoney(spent)} dépensés sur ${formatMoney(budget)}. Gardez le cap !"
+            100 -> tr("Budget dépassé 🚨", "Budget exceeded 🚨") to
+                tr(
+                    "Vous avez dépensé ${formatMoney(spent)} sur ${formatMoney(budget)} ce mois-ci.",
+                    "You have spent ${formatMoney(spent)} of ${formatMoney(budget)} this month.",
+                )
+            75 -> tr("75 % du budget atteint ⚠️", "75% of your budget used ⚠️") to
+                tr(
+                    "Il vous reste ${formatMoney(budget - spent)} jusqu'à la fin du mois.",
+                    "You have ${formatMoney(budget - spent)} left until the end of the month.",
+                )
+            else -> tr("La moitié du budget est utilisée", "Half of your budget is used") to
+                tr(
+                    "${formatMoney(spent)} dépensés sur ${formatMoney(budget)}. Gardez le cap !",
+                    "${formatMoney(spent)} spent of ${formatMoney(budget)}. Keep it up!",
+                )
         }
 
         val intent = PendingIntent.getActivity(
