@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.screens
 
+import com.budgetflow.app.i18n.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -92,26 +93,26 @@ fun AddExpenseScreen(vm: MainViewModel, expenseId: Long?, onDone: (saved: Boolea
     val date = LocalDate.ofEpochDay(dateEpoch)
     val cents = parseAmountToCents(amount)
     val amountError = when {
-        amount.isBlank() -> "Le montant est obligatoire"
-        cents == null -> "Montant invalide (ex : 12,50)"
-        cents <= 0 -> "Le montant doit être supérieur à 0"
-        cents > MAX_AMOUNT_CENTS -> "Montant trop élevé"
+        amount.isBlank() -> tr("Le montant est obligatoire", "Amount is required")
+        cents == null -> tr("Montant invalide (ex : 12,50)", "Invalid amount (e.g. 12.50)")
+        cents <= 0 -> tr("Le montant doit être supérieur à 0", "Amount must be greater than 0")
+        cents > MAX_AMOUNT_CENTS -> tr("Montant trop élevé", "Amount too high")
         else -> null
     }
-    val categoryError = if (category == null) "Choisissez une catégorie" else null
-    val dateError = if (date.isAfter(LocalDate.now())) "La date ne peut pas être dans le futur" else null
+    val categoryError = if (category == null) tr("Choisissez une catégorie", "Choose a category") else null
+    val dateError = if (date.isAfter(LocalDate.now())) tr("La date ne peut pas être dans le futur", "The date can't be in the future") else null
     val descriptionError = when {
-        description.isBlank() -> "La description est obligatoire"
-        description.length > MAX_DESCRIPTION -> "$MAX_DESCRIPTION caractères maximum"
+        description.isBlank() -> tr("La description est obligatoire", "Description is required")
+        description.length > MAX_DESCRIPTION -> tr("$MAX_DESCRIPTION caractères maximum", "$MAX_DESCRIPTION characters maximum")
         else -> null
     }
     val valid = listOf(amountError, categoryError, dateError, descriptionError).all { it == null }
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(
-            title = { Text(if (expenseId == null) "Nouvelle dépense" else "Modifier la dépense") },
+            title = { Text(if (expenseId == null) tr("Nouvelle dépense", "New expense") else tr("Modifier la dépense", "Edit expense")) },
             navigationIcon = {
-                IconButton(onClick = { onDone(false, false) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") }
+                IconButton(onClick = { onDone(false, false) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Retour", "Back")) }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             windowInsets = WindowInsets(0, 0, 0, 0), // les insets sont déjà gérés par le Scaffold
@@ -130,7 +131,7 @@ fun AddExpenseScreen(vm: MainViewModel, expenseId: Long?, onDone: (saved: Boolea
             OutlinedTextField(
                 value = amount,
                 onValueChange = { new -> if (new.length <= 12 && new.all { it.isDigit() || it == ',' || it == '.' || it == ' ' }) amount = new },
-                label = { Text("Montant") },
+                label = { Text(tr("Montant", "Amount")) },
                 suffix = { Text("€") },
                 textStyle = MaterialTheme.typography.headlineMedium,
                 singleLine = true,
@@ -140,7 +141,7 @@ fun AddExpenseScreen(vm: MainViewModel, expenseId: Long?, onDone: (saved: Boolea
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Text("Catégorie", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Catégorie", "Category"), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Category.entries.forEach { c ->
                     CategoryChip(c, selected = category == c) { category = c }
@@ -155,7 +156,7 @@ fun AddExpenseScreen(vm: MainViewModel, expenseId: Long?, onDone: (saved: Boolea
                 onValueChange = {},
                 readOnly = true,
                 label = { Text("Date") },
-                trailingIcon = { IconButton(onClick = { showPicker = true }) { Icon(Icons.Outlined.CalendarMonth, "Choisir la date") } },
+                trailingIcon = { IconButton(onClick = { showPicker = true }) { Icon(Icons.Outlined.CalendarMonth, tr("Choisir la date", "Pick a date")) } },
                 isError = submitted && dateError != null,
                 supportingText = { if (submitted && dateError != null) Text(dateError) },
                 modifier = Modifier.fillMaxWidth(),
@@ -165,7 +166,7 @@ fun AddExpenseScreen(vm: MainViewModel, expenseId: Long?, onDone: (saved: Boolea
                 value = description,
                 onValueChange = { if (it.length <= MAX_DESCRIPTION) description = it },
                 label = { Text("Description") },
-                placeholder = { Text("Ex : Courses Carrefour") },
+                placeholder = { Text(tr("Ex : Courses Carrefour", "E.g. Weekly groceries")) },
                 singleLine = true,
                 isError = submitted && descriptionError != null,
                 supportingText = {
@@ -197,7 +198,7 @@ fun AddExpenseScreen(vm: MainViewModel, expenseId: Long?, onDone: (saved: Boolea
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = MaterialTheme.shapes.medium,
-            ) { Text(if (expenseId == null) "Ajouter" else "Enregistrer", style = MaterialTheme.typography.titleMedium) }
+            ) { Text(if (expenseId == null) tr("Ajouter", "Add") else tr("Enregistrer", "Save"), style = MaterialTheme.typography.titleMedium) }
 
             Spacer(Modifier.height(24.dp))
         }
@@ -217,7 +218,7 @@ fun AddExpenseScreen(vm: MainViewModel, expenseId: Long?, onDone: (saved: Boolea
                     showPicker = false
                 }) { Text("OK") }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text(tr("Annuler", "Cancel")) } },
         ) { DatePicker(state) }
     }
 }

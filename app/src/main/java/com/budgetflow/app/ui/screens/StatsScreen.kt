@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.screens
 
+import com.budgetflow.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,18 +61,18 @@ fun StatsScreen(vm: MainViewModel, columns: Int) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { full }) { Text("Statistiques", style = MaterialTheme.typography.headlineMedium) }
+        item(span = { full }) { Text(tr("Statistiques", "Statistics"), style = MaterialTheme.typography.headlineMedium) }
 
         // Comparaison avec le mois précédent
         item(span = { full }) {
             PanelCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Ce mois-ci", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Ce mois-ci", "This month"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(formatMoney(s.currentMonthCents), style = MaterialTheme.typography.titleLarge)
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("Mois précédent", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Mois précédent", "Last month"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(formatMoney(s.previousMonthCents), style = MaterialTheme.typography.titleLarge)
                     }
                     val evo = s.evolutionPercent
@@ -94,14 +95,14 @@ fun StatsScreen(vm: MainViewModel, columns: Int) {
 
         item {
             PanelCard {
-                SectionTitle("Répartition par catégorie")
-                if (s.byCategory.isEmpty()) EmptyState("📊", "Pas encore de données", "Ajoutez des dépenses ce mois-ci.")
+                SectionTitle(tr("Répartition par catégorie", "Spending by category"))
+                if (s.byCategory.isEmpty()) EmptyState("📊", tr("Pas encore de données", "No data yet"), tr("Ajoutez des dépenses ce mois-ci.", "Add expenses this month."))
                 else DonutChart(s.byCategory)
             }
         }
         item {
             PanelCard {
-                SectionTitle("Évolution sur 6 mois")
+                SectionTitle(tr("Évolution sur 6 mois", "Last 6 months"))
                 MonthlyBarChart(s.lastMonths, budget)
             }
         }
@@ -111,7 +112,7 @@ fun StatsScreen(vm: MainViewModel, columns: Int) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text("Analyse intelligente", style = MaterialTheme.typography.titleLarge)
+                Text(tr("Analyse intelligente", "Smart insights"), style = MaterialTheme.typography.titleLarge)
             }
         }
         item(span = { full }) {
@@ -136,32 +137,32 @@ private fun PanelCard(content: @Composable () -> Unit) {
 private fun InsightsPanel(ins: Insights, budget: Long) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PanelCard {
-            Text("Prévision de fin de mois", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Prévision de fin de mois", "Month-end forecast"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val forecast = ins.forecastCents
             val gap = ins.forecastVsBudget
             if (forecast == null || gap == null) {
-                Text("Disponible après ${Analytics.MIN_DAYS_WITHOUT_HISTORY} jours", style = MaterialTheme.typography.titleLarge)
+                Text(tr("Disponible après ${Analytics.MIN_DAYS_WITHOUT_HISTORY} jours", "Available after ${Analytics.MIN_DAYS_WITHOUT_HISTORY} days"), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Il faut quelques jours de dépenses pour estimer votre fin de mois de façon fiable.",
+                    tr("Il faut quelques jours de dépenses pour estimer votre fin de mois de façon fiable.", "A few days of spending are needed for a reliable month-end estimate."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
                 Text(formatMoney(forecast), style = MaterialTheme.typography.headlineMedium)
                 val over = gap > 0
                 Text(
-                    if (over) "Dépassement estimé : ${formatMoney(gap)}"
-                    else "Marge estimée : ${formatMoney(-gap)} sous le budget de ${formatMoney(budget)}",
+                    if (over) tr("Dépassement estimé : ${formatMoney(gap)}", "Estimated overspend: ${formatMoney(gap)}")
+                    else tr("Marge estimée : ${formatMoney(-gap)} sous le budget de ${formatMoney(budget)}", "Estimated margin: ${formatMoney(-gap)} under your ${formatMoney(budget)} budget"),
                     color = if (over) Danger else Success, style = MaterialTheme.typography.bodyMedium,
                 )
             }
             Spacer(Modifier.height(4.dp))
-            Text("Dépense quotidienne conseillée : ${formatMoney(ins.dailyAllowanceCents)}", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("Dépense quotidienne conseillée : ${formatMoney(ins.dailyAllowanceCents)}", "Recommended daily spending: ${formatMoney(ins.dailyAllowanceCents)}"), style = MaterialTheme.typography.bodyMedium)
         }
 
         PanelCard {
-            Text("Catégories les plus coûteuses", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Catégories les plus coûteuses", "Most expensive categories"), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
-            if (ins.topCategories.isEmpty()) Text("Pas encore de données ce mois-ci.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (ins.topCategories.isEmpty()) Text(tr("Pas encore de données ce mois-ci.", "No data yet this month."), color = MaterialTheme.colorScheme.onSurfaceVariant)
             ins.topCategories.forEachIndexed { i, c ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}.", Modifier.width(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -172,14 +173,14 @@ private fun InsightsPanel(ins: Insights, budget: Long) {
         }
 
         PanelCard {
-            Text("Vos habitudes (90 jours)", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Vos habitudes (90 jours)", "Your habits (90 days)"), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
-            HabitLine("📅", "Jour le plus dépensier", ins.busiestDay?.replaceFirstChar { it.uppercase() } ?: "—")
-            HabitLine("🧾", "Ticket moyen", formatMoney(ins.averageTicketCents))
-            HabitLine("🎉", "Part du week-end", "${(ins.weekendShare * 100).toInt()} %")
+            HabitLine("📅", tr("Jour le plus dépensier", "Biggest spending day"), ins.busiestDay?.replaceFirstChar { it.uppercase() } ?: "—")
+            HabitLine("🧾", tr("Ticket moyen", "Average purchase"), formatMoney(ins.averageTicketCents))
+            HabitLine("🎉", tr("Part du week-end", "Weekend share"), "${(ins.weekendShare * 100).toInt()} %")
         }
 
-        Text("Conseils d'économie", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Conseils d'économie", "Saving tips"), style = MaterialTheme.typography.titleMedium)
         ins.tips.forEach { tip ->
             val accent = when (tip.severity) {
                 TipSeverity.WARNING -> Warning

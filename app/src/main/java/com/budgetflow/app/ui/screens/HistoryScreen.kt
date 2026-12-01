@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.screens
 
+import com.budgetflow.app.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -56,14 +57,14 @@ fun HistoryScreen(vm: MainViewModel, snackbar: SnackbarHostState, onEdit: (Long)
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 840.dp).fillMaxWidth().padding(16.dp)) {
-            Text("Historique", style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Historique", "History"), style = MaterialTheme.typography.headlineMedium)
             OutlinedTextField(
                 value = query,
                 onValueChange = { vm.query.value = it },
-                placeholder = { Text("Rechercher une dépense ou catégorie") },
+                placeholder = { Text(tr("Rechercher une dépense ou catégorie", "Search an expense or category")) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 trailingIcon = {
-                    if (query.isNotEmpty()) IconButton(onClick = { vm.query.value = "" }) { Icon(Icons.Outlined.Close, "Effacer") }
+                    if (query.isNotEmpty()) IconButton(onClick = { vm.query.value = "" }) { Icon(Icons.Outlined.Close, tr("Effacer", "Clear")) }
                 },
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
@@ -78,8 +79,8 @@ fun HistoryScreen(vm: MainViewModel, snackbar: SnackbarHostState, onEdit: (Long)
         if (list.isEmpty()) {
             EmptyState(
                 if (query.isBlank()) "🧾" else "🔍",
-                if (query.isBlank()) "Aucune dépense" else "Aucun résultat",
-                if (query.isBlank()) "Vos dépenses apparaîtront ici." else "Essayez un autre mot-clé.",
+                if (query.isBlank()) tr("Aucune dépense", "No expenses") else tr("Aucun résultat", "No results"),
+                if (query.isBlank()) tr("Vos dépenses apparaîtront ici.", "Your expenses will appear here.") else tr("Essayez un autre mot-clé.", "Try another keyword."),
             )
         } else {
             LazyColumn(
@@ -113,19 +114,19 @@ fun HistoryScreen(vm: MainViewModel, snackbar: SnackbarHostState, onEdit: (Long)
     toDelete?.let { e ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("Supprimer la dépense ?") },
-            text = { Text("« ${e.description} » (${formatMoney(e.amountCents)}) sera supprimée.") },
+            title = { Text(tr("Supprimer la dépense ?", "Delete this expense?")) },
+            text = { Text(tr("« ${e.description} » (${formatMoney(e.amountCents)}) sera supprimée.", "“${e.description}” (${formatMoney(e.amountCents)}) will be deleted.")) },
             confirmButton = {
                 TextButton(onClick = {
                     vm.delete(e)
                     toDelete = null
                     scope.launch {
-                        val r = snackbar.showSnackbar("Dépense supprimée", "Annuler", duration = SnackbarDuration.Short)
+                        val r = snackbar.showSnackbar(tr("Dépense supprimée", "Expense deleted"), tr("Annuler", "Cancel"), duration = SnackbarDuration.Short)
                         if (r == SnackbarResult.ActionPerformed) vm.undoDelete(e)
                     }
-                }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                }) { Text(tr("Supprimer", "Delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(tr("Annuler", "Cancel")) } },
         )
     }
 }
