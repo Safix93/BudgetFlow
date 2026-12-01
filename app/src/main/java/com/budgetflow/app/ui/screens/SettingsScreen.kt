@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.screens
 
+import com.budgetflow.app.i18n.tr
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Euro
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.PictureAsPdf
@@ -64,6 +66,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.budgetflow.app.BuildConfig
 import com.budgetflow.app.data.ThemeMode
+import com.budgetflow.app.i18n.AppLanguage
 import com.budgetflow.app.export.ExportFormat
 import com.budgetflow.app.ui.MainViewModel
 import com.budgetflow.app.util.centsToInput
@@ -81,7 +84,7 @@ fun SettingsScreen(vm: MainViewModel, snackbar: SnackbarHostState) {
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         vm.setNotifications(granted)
-        if (!granted) scope.launch { snackbar.showSnackbar("Autorisez les notifications dans les paramètres Android.") }
+        if (!granted) scope.launch { snackbar.showSnackbar(tr("Autorisez les notifications dans les paramètres Android.", "Allow notifications in Android settings.")) }
     }
 
     fun onNotificationsToggle(enabled: Boolean) {
@@ -100,21 +103,21 @@ fun SettingsScreen(vm: MainViewModel, snackbar: SnackbarHostState) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Paramètres", style = MaterialTheme.typography.headlineMedium)
+        Text(tr("Paramètres", "Settings"), style = MaterialTheme.typography.headlineMedium)
 
         Group("Budget") {
-            SettingRow(Icons.Outlined.AccountBalanceWallet, "Budget mensuel", formatMoney(s.monthlyBudgetCents), onClick = { editBudget = true })
+            SettingRow(Icons.Outlined.AccountBalanceWallet, tr("Budget mensuel", "Monthly budget"), formatMoney(s.monthlyBudgetCents), onClick = { editBudget = true })
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(Icons.Outlined.Euro, "Devise", "Euro (€)")
+            SettingRow(Icons.Outlined.Euro, tr("Devise", "Currency"), tr("Euro (€)", "Euro (€)"))
         }
 
-        Group("Apparence") {
+        Group(tr("Apparence", "Appearance")) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBox(Icons.Outlined.DarkMode)
                 Spacer(Modifier.width(14.dp))
-                Text("Thème", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(tr("Thème", "Theme"), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             }
-            val modes = listOf(ThemeMode.SYSTEM to "Système", ThemeMode.LIGHT to "Clair", ThemeMode.DARK to "Sombre")
+            val modes = listOf(ThemeMode.SYSTEM to tr("Système", "System"), ThemeMode.LIGHT to tr("Clair", "Light"), ThemeMode.DARK to tr("Sombre", "Dark"))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 modes.forEachIndexed { i, (mode, label) ->
                     SegmentedButton(
@@ -124,35 +127,55 @@ fun SettingsScreen(vm: MainViewModel, snackbar: SnackbarHostState) {
                     ) { Text(label) }
                 }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBox(Icons.Outlined.Language)
+                Spacer(Modifier.width(14.dp))
+                Text(tr("Langue", "Language"), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            }
+            val languages = listOf(
+                AppLanguage.SYSTEM to tr("Système", "System"),
+                AppLanguage.FR to "Français",
+                AppLanguage.EN to "English",
+            )
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                languages.forEachIndexed { i, (language, label) ->
+                    SegmentedButton(
+                        selected = s.language == language,
+                        onClick = { vm.setLanguage(language) },
+                        shape = SegmentedButtonDefaults.itemShape(i, languages.size),
+                    ) { Text(label) }
+                }
+            }
         }
 
-        Group("Notifications") {
+        Group(tr("Notifications", "Notifications")) {
             SettingRow(
-                Icons.Outlined.Notifications, "Alertes budget", "À 50 %, 75 % et 100 % du budget",
+                Icons.Outlined.Notifications, tr("Alertes budget", "Budget alerts"), tr("À 50 %, 75 % et 100 % du budget", "At 50%, 75% and 100% of your budget"),
                 trailing = { Switch(checked = s.notificationsEnabled, onCheckedChange = ::onNotificationsToggle) },
             )
         }
 
-        Group("Export des données") {
-            SettingRow(Icons.Outlined.PictureAsPdf, "Exporter en PDF", "Relevé imprimable", onClick = {
+        Group(tr("Export des données", "Data export")) {
+            SettingRow(Icons.Outlined.PictureAsPdf, tr("Exporter en PDF", "Export as PDF"), tr("Relevé imprimable", "Printable statement"), onClick = {
                 vm.export(ExportFormat.PDF) { context.startActivity(it) }
             })
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(Icons.Outlined.TableChart, "Exporter en Excel", "Fichier .xlsx", onClick = {
+            SettingRow(Icons.Outlined.TableChart, tr("Exporter en Excel", "Export as Excel"), tr("Fichier .xlsx", ".xlsx file"), onClick = {
                 vm.export(ExportFormat.EXCEL) { context.startActivity(it) }
             })
         }
 
-        Group("À propos") {
-            SettingRow(Icons.Outlined.Policy, "Confidentialité", "Aucune donnée ne quitte votre téléphone : pas de compte, pas de publicité, pas de connexion Internet.")
+        Group(tr("À propos", "About")) {
+            SettingRow(Icons.Outlined.Policy, tr("Confidentialité", "Privacy"), tr("Aucune donnée ne quitte votre téléphone : pas de compte, pas de publicité, pas de connexion Internet.", "No data ever leaves your phone: no account, no ads, no internet connection."))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(Icons.Outlined.Code, "Code source et mises à jour", "Nouvelles versions sur GitHub", onClick = {
+            SettingRow(Icons.Outlined.Code, tr("Code source et mises à jour", "Source code and updates"), tr("Nouvelles versions sur GitHub", "New versions on GitHub"), onClick = {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.REPO_URL))) }
             })
         }
 
         Text(
-            "BudgetFlow ${BuildConfig.VERSION_NAME} · Gratuit et sans publicité",
+            tr("BudgetFlow ${BuildConfig.VERSION_NAME} · Gratuit et sans publicité", "BudgetFlow ${BuildConfig.VERSION_NAME} · Free and ad-free"),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -165,14 +188,14 @@ fun SettingsScreen(vm: MainViewModel, snackbar: SnackbarHostState) {
         var text by remember { mutableStateOf(centsToInput(s.monthlyBudgetCents)) }
         val cents = parseAmountToCents(text)
         val error = when {
-            cents == null -> "Montant invalide"
-            cents <= 0 -> "Le budget doit être supérieur à 0"
-            cents > 100_000_000 -> "Montant trop élevé"
+            cents == null -> tr("Montant invalide", "Invalid amount")
+            cents <= 0 -> tr("Le budget doit être supérieur à 0", "Budget must be greater than 0")
+            cents > 100_000_000 -> tr("Montant trop élevé", "Amount too high")
             else -> null
         }
         AlertDialog(
             onDismissRequest = { editBudget = false },
-            title = { Text("Budget mensuel") },
+            title = { Text(tr("Budget mensuel", "Monthly budget")) },
             text = {
                 OutlinedTextField(
                     value = text,
@@ -188,9 +211,9 @@ fun SettingsScreen(vm: MainViewModel, snackbar: SnackbarHostState) {
                 TextButton(enabled = error == null, onClick = {
                     vm.setBudget(cents!!)
                     editBudget = false
-                }) { Text("Enregistrer") }
+                }) { Text(tr("Enregistrer", "Save")) }
             },
-            dismissButton = { TextButton(onClick = { editBudget = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { editBudget = false }) { Text(tr("Annuler", "Cancel")) } },
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.screens
 
+import com.budgetflow.app.i18n.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -86,11 +87,11 @@ fun GoalsScreen(
     ) {
         item(span = { full }) {
             Column {
-                Text("Objectifs", style = MaterialTheme.typography.headlineMedium)
+                Text(tr("Objectifs", "Goals"), style = MaterialTheme.typography.headlineMedium)
                 if (list.isNotEmpty()) {
                     val saved = list.sumOf { it.plan.savedCents }
                     Text(
-                        "${formatMoney(saved)} mis de côté au total",
+                        tr("${formatMoney(saved)} mis de côté au total", "${formatMoney(saved)} saved in total"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -102,10 +103,10 @@ fun GoalsScreen(
             item(span = { full }) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     EmptyState(
-                        "🎯", "Aucun objectif",
-                        "Fixez un montant et une date : BudgetFlow calcule combien mettre de côté chaque jour, semaine ou mois.",
+                        "🎯", tr("Aucun objectif", "No goals yet"),
+                        tr("Fixez un montant et une date : BudgetFlow calcule combien mettre de côté chaque jour, semaine ou mois.", "Set an amount and a date: BudgetFlow works out how much to put aside every day, week or month."),
                     )
-                    Button(onClick = onCreate) { Text("Créer mon premier objectif") }
+                    Button(onClick = onCreate) { Text(tr("Créer mon premier objectif", "Create my first goal")) }
                 }
             }
         }
@@ -152,7 +153,7 @@ private fun GoalCard(item: GoalItem, onClick: () -> Unit, onAdd: () -> Unit, onR
                 Column(Modifier.weight(1f)) {
                     Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                     Text(
-                        "Avant le ${g.deadline.formatLong()}",
+                        tr("Avant le ${g.deadline.formatLong()}", "By ${g.deadline.formatLong()}"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -168,7 +169,7 @@ private fun GoalCard(item: GoalItem, onClick: () -> Unit, onAdd: () -> Unit, onR
             Spacer(Modifier.height(8.dp))
             Row {
                 Text(formatMoney(p.savedCents), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text("sur ${formatMoney(p.targetCents)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("sur ${formatMoney(p.targetCents)}", "of ${formatMoney(p.targetCents)}"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(10.dp))
             Text(planSentence(p, g.frequency), style = MaterialTheme.typography.bodyMedium, color = planColor(p))
@@ -203,24 +204,27 @@ internal fun PlusMinusButtons(onAdd: () -> Unit, onRemove: () -> Unit, canRemove
         FilledTonalButton(onClick = onRemove, enabled = canRemove, modifier = Modifier.weight(1f).height(48.dp)) {
             Icon(Icons.Filled.Remove, null)
             Spacer(Modifier.width(6.dp))
-            Text("Retirer")
+            Text(tr("Retirer", "Withdraw"))
         }
         Button(onClick = onAdd, modifier = Modifier.weight(1f).height(48.dp)) {
             Icon(Icons.Filled.Add, null)
             Spacer(Modifier.width(6.dp))
-            Text("Ajouter")
+            Text(tr("Ajouter", "Add"))
         }
     }
 }
 
 /** Phrase de conseil : combien mettre de côté et à quel rythme. */
 internal fun planSentence(p: SavingPlan, f: SavingFrequency): String = when {
-    p.reached -> "🎉 Objectif atteint, bravo !"
-    p.overdue -> "Échéance dépassée : il manque ${formatMoney(p.remainingCents)}"
+    p.reached -> tr("🎉 Objectif atteint, bravo !", "🎉 Goal reached, well done!")
+    p.overdue -> tr("Échéance dépassée : il manque ${formatMoney(p.remainingCents)}", "Deadline passed: ${formatMoney(p.remainingCents)} still missing")
     else -> {
         val n = p.periodsLeft
-        "À mettre de côté : ${formatMoney(p.perPeriodCents)} par ${f.unit} " +
-            "(${n} ${if (n > 1) f.unitPlural else f.unit} restant${if (n > 1) "s" else ""})"
+        val units = if (n > 1) f.unitPlural else f.unit
+        tr(
+            "À mettre de côté : ${formatMoney(p.perPeriodCents)} par ${f.unit} ($n $units restant${if (n > 1) "s" else ""})",
+            "Put aside ${formatMoney(p.perPeriodCents)} per ${f.unit} ($n $units left)",
+        )
     }
 }
 
@@ -234,8 +238,14 @@ internal fun planColor(p: SavingPlan): Color = when {
 internal fun moveMessage(item: GoalItem, deltaCents: Long): String {
     val newSaved = (item.plan.savedCents + deltaCents).coerceAtLeast(0)
     val pct = (newSaved * 100 / item.plan.targetCents.coerceAtLeast(1)).coerceAtMost(100)
-    val verb = if (deltaCents >= 0) "ajoutés" else "retirés"
-    return "${formatMoney(kotlin.math.abs(deltaCents))} $verb · vous êtes à $pct % de « ${item.goal.name} »"
+    val amount = formatMoney(kotlin.math.abs(deltaCents))
+    return if (deltaCents >= 0) tr(
+        "$amount ajoutés · vous êtes à $pct % de « ${item.goal.name} »",
+        "$amount added · you're at $pct% of “${item.goal.name}”",
+    ) else tr(
+        "$amount retirés · vous êtes à $pct % de « ${item.goal.name} »",
+        "$amount withdrawn · you're at $pct% of “${item.goal.name}”",
+    )
 }
 
 /** Dialogue du bouton + (ajouter de l'argent) ou − (retirer). */
@@ -246,21 +256,21 @@ internal fun MoneyDialog(item: GoalItem, isAdd: Boolean, onDismiss: () -> Unit, 
     val cents = parseAmountToCents(text)
     val error = when {
         text.isBlank() -> null
-        cents == null || cents <= 0 -> "Montant invalide"
-        !isAdd && cents > item.plan.savedCents -> "Maximum : ${formatMoney(item.plan.savedCents)}"
-        cents > 100_000_000 -> "Montant trop élevé"
+        cents == null || cents <= 0 -> tr("Montant invalide", "Invalid amount")
+        !isAdd && cents > item.plan.savedCents -> tr("Maximum : ${formatMoney(item.plan.savedCents)}", "Maximum: ${formatMoney(item.plan.savedCents)}")
+        cents > 100_000_000 -> tr("Montant trop élevé", "Amount too high")
         else -> null
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Text(item.goal.emoji, fontSize = 28.sp) },
-        title = { Text(if (isAdd) "Ajouter à « ${item.goal.name} »" else "Retirer de « ${item.goal.name} »") },
+        title = { Text(if (isAdd) tr("Ajouter à « ${item.goal.name} »", "Add to “${item.goal.name}”") else tr("Retirer de « ${item.goal.name} »", "Withdraw from “${item.goal.name}”")) },
         text = {
             Column {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { new -> if (new.length <= 12 && new.all { it.isDigit() || it == ',' || it == '.' || it == ' ' }) text = new },
-                    label = { Text("Montant") },
+                    label = { Text(tr("Montant", "Amount")) },
                     suffix = { Text("€") },
                     singleLine = true,
                     isError = error != null,
@@ -268,8 +278,8 @@ internal fun MoneyDialog(item: GoalItem, isAdd: Boolean, onDismiss: () -> Unit, 
                         when {
                             error != null -> Text(error)
                             isAdd && item.plan.perPeriodCents > 0 ->
-                                Text("Conseillé : ${formatMoney(item.plan.perPeriodCents)} par ${item.goal.frequency.unit}")
-                            !isAdd -> Text("Mis de côté : ${formatMoney(item.plan.savedCents)}")
+                                Text(tr("Conseillé : ${formatMoney(item.plan.perPeriodCents)} par ${item.goal.frequency.unit}", "Suggested: ${formatMoney(item.plan.perPeriodCents)} per ${item.goal.frequency.unit}"))
+                            !isAdd -> Text(tr("Mis de côté : ${formatMoney(item.plan.savedCents)}", "Saved: ${formatMoney(item.plan.savedCents)}"))
                         }
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -278,9 +288,9 @@ internal fun MoneyDialog(item: GoalItem, isAdd: Boolean, onDismiss: () -> Unit, 
         },
         confirmButton = {
             TextButton(enabled = cents != null && cents > 0 && error == null, onClick = { onConfirm(cents!!) }) {
-                Text(if (isAdd) "Ajouter" else "Retirer")
+                Text(if (isAdd) tr("Ajouter", "Add") else tr("Retirer", "Withdraw"))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Annuler", "Cancel")) } },
     )
 }
