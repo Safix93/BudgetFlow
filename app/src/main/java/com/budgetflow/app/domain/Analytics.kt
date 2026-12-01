@@ -1,0 +1,219 @@
+package com.budgetflow.app.domain
+
+import com.budgetflow.app.data.Category
+import com.budgetflow.app.data.Expense
+import com.budgetflow.app.util.formatMoney
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.roundToLong
+
+data class MonthSummary(
+    val month: YearMonth,
+    val budgetCents: Long,
+    val spentCents: Long,
+    val transactionCount: Int,
+) {
+    val remainingCents get() = budgetCents - spentCents
+    val progress: Float get() = if (budgetCents <= 0) 0f else (spentCents.toFloat() / budgetCents)
+}
+
+data class CategoryShare(val category: Category, val cents: Long, val share: Float)
+data class MonthTotal(val month: YearMonth, val cents: Long)
+
+data class StatsData(
+    val byCategory: List<CategoryShare>,
+    val lastMonths: List<MonthTotal>,
+    val currentMonthCents: Long,
+    val previousMonthCents: Long,
+) {
+    /** Évolution en % par rapport au mois précédent (null si pas de référence). */
+    val evolutionPercent: Double?
+        get() = if (previousMonthCents == 0L) null
+        else (currentMonthCents - previousMonthCents) * 100.0 / previousMonthCents
+}
+
+enum class TipSeverity { INFO, WARNING, POSITIVE }
+data class Tip(val emoji: String, val title: String, val text: String, val severity: TipSeverity)
+
+data class Insights(
+    val forecastCents: Long,
+    val forecastVsBudget: Long,
+    val dailyAllowanceCents: Long,
+    val topCategories: List<CategoryShare>,
+    val busiestDay: String?,
+    val weekendShare: Float,
+    val averageTicketCents: Long,
+    val tips: List<Tip>,
+)
+
+object Analytics {
+    private val FR = Locale.FRANCE
+
+    fun inMonth(expenses: List<Expense>, month: YearMonth) =
+        expenses.filter { YearMonth.from(it.date) == month }
+
+    fun summary(expenses: List<Expense>, budget: Long, month: YearMonth = YearMonth.now()): MonthSummary {
+        val list = inMonth(expenses, month)
+        return MonthSummary(month, budget, list.sumOf { it.amountCents }, list.size)
+    }
+
+    fun byCategory(list: List<Expense>): List<CategoryShare> {
+        val total = list.sumOf { it.amountCents }.coerceAtLeast(1)
+        return list.groupBy { it.category }
+            .map { (cat, items) ->
+                val sum = items.sumOf { it.amountCents }
+                CategoryShare(cat, sum, sum.toFloat() / total)
+            }
+            .sortedByDescending { it.cents }
+    }
+
+    fun stats(expenses: List<Expense>, month: YearMonth = YearMonth.now(), months: Int = 6): StatsData {
+        val totals = (months - 1 downTo 0).map { offset ->
+            val m = month.minusMonths(offset.toLong())
+            MonthTotal(m, inMonth(expenses, m).sumOf { it.amountCents })
+        }
+        return StatsData(
+            byCategory = byCategory(inMonth(expenses, month)),
+            lastMonths = totals,
+            currentMonthCents = totals.last().cents,
+            previousMonthCents = totals[totals.size - 2].cents,
+        )
+    }
+
+    /**
+     * Prévision de fin de mois : moyenne pondérée entre le rythme actuel (projection linéaire)
+     * et la moyenne des 3 mois précédents. Le poids du rythme actuel augmente au fil du mois.
+     */
+    fun forecast(expenses: List<Expense>, today: LocalDate = LocalDate.now()): Long {
+        val month = YearMonth.from(today)
+        val spent = inMonth(expenses, month).sumOf { it.amountCents }
+        val day = today.dayOfMonth
+        val days = month.lengthOfMonth()
+        val linear = spent.toDouble() / day * days
+
+        val history = (1..3).map { inMonth(expenses, month.minusMonths(it.toLong())).sumOf { e -> e.amountCents } }
+            .filter { it > 0 }
+        if (history.isEmpty()) return linear.roundToLong()
+
+        val histAvg = history.average()
+        val w = day.toDouble() / days
+        // Ne jamais prévoir moins que ce qui est déjà dépensé
+        return maxOf(spent.toDouble(), w * linear + (1 - w) * histAvg).roundToLong()
+    }
+
+    fun insights(expenses: List<Expense>, budget: Long, today: LocalDate = LocalDate.now()): Insights {
+        val month = YearMonth.from(today)
+        val current = inMonth(expenses, month)
+        val previous = inMonth(expenses, month.minusMonths(1))
+        val spent = current.sumOf { it.amountCents }
+        val forecast = forecast(expenses, today)
+        val daysLeft = (month.lengthOfMonth() - today.dayOfMonth + 1).coerceAtLeast(1)
+        val allowance = ((budget - spent) / daysLeft).coerceAtLeast(0)
+
+        // Habitudes sur les 90 derniers jours
+        val recent = expenses.filter { !it.date.isBefore(today.minusDays(90)) && !it.date.isAfter(today) }
+        val byDay = recent.groupBy { it.date.dayOfWeek }.mapValues { (_, v) -> v.sumOf { it.amountCents } }
+        val busiest = byDay.maxByOrNull { it.value }?.key
+            ?.getDisplayName(TextStyle.FULL, FR)
+        val recentTotal = recent.sumOf { it.amountCents }
+        val weekend = recent.filter { it.date.dayOfWeek == DayOfWeek.SATURDAY || it.date.dayOfWeek == DayOfWeek.SUNDAY }
+            .sumOf { it.amountCents }
+        val weekendShare = if (recentTotal == 0L) 0f else weekend.toFloat() / recentTotal
+        val avgTicket = if (recent.isEmpty()) 0L else recentTotal / recent.size
+
+        val top = byCategory(current)
+
+        return Insights(
+            forecastCents = forecast,
+            forecastVsBudget = forecast - budget,
+            dailyAllowanceCents = allowance,
+            topCategories = top.take(3),
+            busiestDay = busiest,
+            weekendShare = weekendShare,
+            averageTicketCents = avgTicket,
+            tips = tips(current, previous, top, spent, budget, forecast, allowance, weekendShare),
+        )
+    }
+
+    private fun tips(
+        current: List<Expense>,
+        previous: List<Expense>,
+        top: List<CategoryShare>,
+        spent: Long,
+        budget: Long,
+        forecast: Long,
+        allowance: Long,
+        weekendShare: Float,
+    ): List<Tip> {
+        val tips = mutableListOf<Tip>()
+
+        if (current.isEmpty()) {
+            tips += Tip("👋", "Commencez à suivre", "Ajoutez vos premières dépenses pour recevoir des conseils personnalisés.", TipSeverity.INFO)
+            return tips
+        }
+
+        if (forecast > budget) {
+            tips += Tip(
+                "📉", "Risque de dépassement",
+                "À ce rythme vous dépenserez ${formatMoney(forecast)} ce mois-ci, soit ${formatMoney(forecast - budget)} au-delà du budget. " +
+                    "Limitez-vous à ${formatMoney(allowance)} par jour pour rester dans les clous.",
+                TipSeverity.WARNING,
+            )
+        } else {
+            tips += Tip(
+                "✅", "Sur la bonne voie",
+                "Votre prévision (${formatMoney(forecast)}) reste sous le budget. Vous pourriez épargner environ ${formatMoney(budget - forecast)}.",
+                TipSeverity.POSITIVE,
+            )
+        }
+
+        // Catégories en forte hausse vs mois précédent
+        val prevByCat = previous.groupBy { it.category }.mapValues { (_, v) -> v.sumOf { it.amountCents } }
+        top.forEach { share ->
+            val before = prevByCat[share.category] ?: 0L
+            if (before > 0 && share.cents > before * 13 / 10 && share.cents - before > 2_000) {
+                val pct = ((share.cents - before) * 100 / before)
+                tips += Tip(
+                    share.category.emoji, "${share.category.label} : +$pct %",
+                    "Ce poste a augmenté de ${formatMoney(share.cents - before)} par rapport au mois dernier.",
+                    TipSeverity.WARNING,
+                )
+            }
+        }
+
+        top.firstOrNull()?.takeIf { it.share > 0.35f && it.category != Category.HOUSING }?.let {
+            val saving = (it.cents * 0.15).roundToLong()
+            tips += Tip(
+                "🎯", "Catégorie la plus coûteuse",
+                "${it.category.label} représente ${(it.share * 100).toInt()} % de vos dépenses. Réduire ce poste de 15 % libérerait ${formatMoney(saving)}.",
+                TipSeverity.INFO,
+            )
+        }
+
+        current.filter { it.category == Category.FOOD }.let { food ->
+            if (food.size >= 8 && food.sumOf { it.amountCents } / food.size < 1_500) {
+                tips += Tip(
+                    "🥡", "Petits achats fréquents",
+                    "${food.size} petites dépenses alimentaires ce mois-ci. Préparer vos repas 2 jours par semaine peut faire une vraie différence.",
+                    TipSeverity.INFO,
+                )
+            }
+        }
+
+        if (weekendShare > 0.45f) {
+            tips += Tip(
+                "🗓️", "Effet week-end",
+                "${(weekendShare * 100).toInt()} % de vos dépenses ont lieu le week-end. Fixez-vous une enveloppe dédiée.",
+                TipSeverity.INFO,
+            )
+        }
+
+        if (spent > budget) {
+            tips += Tip("🚨", "Budget dépassé", "Reportez les achats non essentiels au mois prochain.", TipSeverity.WARNING)
+        }
+        return tips
+    }
+}
