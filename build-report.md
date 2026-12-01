@@ -1,7 +1,7 @@
 # Rapport de compilation
 
-- Commit : fb7fe01080c825968b87f0eacb47209f72e92389
-- Date : 2026-12-01T19:24:31Z
+- Commit : fc2f7ba33af33707c61aab7d80266107322bfc54
+- Date : 2026-12-01T19:25:43Z
 - Résultat : SUCCÈS
 
 ## Erreurs Kotlin / ressources
@@ -116,8 +116,8 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:mergeProjectDexDebug
-> Task :app:mergeDebugJavaResource
 > Task :app:kspDebugUnitTestKotlin
+> Task :app:mergeDebugJavaResource
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
@@ -125,8 +125,8 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796153024386.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796153102194.json
 
-BUILD SUCCESSFUL in 49s
+BUILD SUCCESSFUL in 43s
 45 actionable tasks: 45 executed
 ```
