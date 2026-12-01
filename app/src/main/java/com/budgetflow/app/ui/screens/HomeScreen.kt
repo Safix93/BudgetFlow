@@ -117,7 +117,7 @@ fun HomeScreen(vm: MainViewModel, columns: Int, onSeeAll: () -> Unit, onEdit: (L
 
         if (recent.isEmpty()) {
             item(span = { full }) {
-                EmptyState("💸", "Aucune dépense", "Touchez « Ajouter » pour enregistrer votre première dépense.")
+                EmptyState("💸", "Aucune dépense", "Touchez « + Dépense » pour enregistrer votre première dépense.")
             }
         } else {
             item(span = { full }) {

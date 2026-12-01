@@ -111,9 +111,7 @@ fun AddExpenseScreen(vm: MainViewModel, expenseId: Long?, onDone: (saved: Boolea
         TopAppBar(
             title = { Text(if (expenseId == null) "Nouvelle dépense" else "Modifier la dépense") },
             navigationIcon = {
-                if (expenseId != null) {
-                    IconButton(onClick = { onDone(false, false) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") }
-                }
+                IconButton(onClick = { onDone(false, false) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             windowInsets = WindowInsets(0, 0, 0, 0), // les insets sont déjà gérés par le Scaffold

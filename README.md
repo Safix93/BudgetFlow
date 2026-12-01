@@ -24,6 +24,7 @@
 - **Historique :** dépenses groupées par mois, recherche instantanée, modification et suppression avec annulation
 - **Statistiques interactives :** camembert par catégorie, évolution sur 6 mois, comparaison avec le mois précédent
 - **Analyse intelligente :** prévision de fin de mois, habitudes de dépense, conseils d'économie, catégories les plus coûteuses
+- **Objectifs d'épargne :** fixez un montant et une date, choisissez de mettre de côté chaque jour, semaine ou mois ; BudgetFlow calcule combien épargner, et les boutons + / − suivent votre progression en %
 - **Alertes budget :** notification à 50 %, 75 % et 100 % du budget
 - **Export :** PDF et Excel (.xlsx)
 - **Confort :** mode clair, sombre ou automatique ; smartphones et tablettes (Android 8.0 et plus)
