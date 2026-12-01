@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.screens
 
+import com.budgetflow.app.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -102,27 +103,27 @@ fun GoalEditorScreen(vm: MainViewModel, goalId: Long?, onDone: () -> Unit) {
     val alreadyCents = if (already.isBlank()) 0L else parseAmountToCents(already)
 
     val nameError = when {
-        name.isBlank() -> "Donnez un nom à votre objectif"
+        name.isBlank() -> tr("Donnez un nom à votre objectif", "Give your goal a name")
         else -> null
     }
     val targetError = when {
-        target.isBlank() -> "Le montant est obligatoire"
-        targetCents == null || targetCents <= 0 -> "Montant invalide (ex : 1 500)"
-        targetCents > 10_000_000_000 -> "Montant trop élevé"
+        target.isBlank() -> tr("Le montant est obligatoire", "Amount is required")
+        targetCents == null || targetCents <= 0 -> tr("Montant invalide (ex : 1 500)", "Invalid amount (e.g. 1500)")
+        targetCents > 10_000_000_000 -> tr("Montant trop élevé", "Amount too high")
         else -> null
     }
     val alreadyError = when {
-        alreadyCents == null || alreadyCents < 0 -> "Montant invalide"
-        targetCents != null && alreadyCents > targetCents -> "Supérieur à l'objectif"
+        alreadyCents == null || alreadyCents < 0 -> tr("Montant invalide", "Invalid amount")
+        targetCents != null && alreadyCents > targetCents -> tr("Supérieur à l'objectif", "More than the goal")
         else -> null
     }
-    val deadlineError = if (!deadline.isAfter(today)) "Choisissez une date dans le futur" else null
+    val deadlineError = if (!deadline.isAfter(today)) tr("Choisissez une date dans le futur", "Choose a future date") else null
     val valid = listOf(nameError, targetError, alreadyError, deadlineError).all { it == null }
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(
-            title = { Text(if (goalId == null) "Nouvel objectif" else "Modifier l'objectif") },
-            navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") } },
+            title = { Text(if (goalId == null) tr("Nouvel objectif", "New goal") else tr("Modifier l'objectif", "Edit goal")) },
+            navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Retour", "Back")) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             windowInsets = WindowInsets(0, 0, 0, 0),
         )
@@ -156,8 +157,8 @@ fun GoalEditorScreen(vm: MainViewModel, goalId: Long?, onDone: () -> Unit) {
             OutlinedTextField(
                 value = name,
                 onValueChange = { if (it.length <= MAX_NAME) name = it },
-                label = { Text("Nom de l'objectif") },
-                placeholder = { Text("Ex : Vacances au Japon") },
+                label = { Text(tr("Nom de l'objectif", "Goal name")) },
+                placeholder = { Text(tr("Ex : Vacances au Japon", "E.g. Holiday in Japan")) },
                 singleLine = true,
                 isError = submitted && nameError != null,
                 supportingText = { if (submitted && nameError != null) Text(nameError) },
@@ -168,7 +169,7 @@ fun GoalEditorScreen(vm: MainViewModel, goalId: Long?, onDone: () -> Unit) {
             OutlinedTextField(
                 value = target,
                 onValueChange = { new -> if (new.length <= 14 && new.all { it.isDigit() || it == ',' || it == '.' || it == ' ' }) target = new },
-                label = { Text("Montant à atteindre") },
+                label = { Text(tr("Montant à atteindre", "Target amount")) },
                 suffix = { Text("€") },
                 textStyle = MaterialTheme.typography.headlineMedium,
                 singleLine = true,
@@ -182,7 +183,7 @@ fun GoalEditorScreen(vm: MainViewModel, goalId: Long?, onDone: () -> Unit) {
                 OutlinedTextField(
                     value = already,
                     onValueChange = { new -> if (new.length <= 14 && new.all { it.isDigit() || it == ',' || it == '.' || it == ' ' }) already = new },
-                    label = { Text("Déjà mis de côté (facultatif)") },
+                    label = { Text(tr("Déjà mis de côté (facultatif)", "Already saved (optional)")) },
                     suffix = { Text("€") },
                     singleLine = true,
                     isError = alreadyError != null,
@@ -192,9 +193,9 @@ fun GoalEditorScreen(vm: MainViewModel, goalId: Long?, onDone: () -> Unit) {
                 )
             }
 
-            Text("Échéance", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Échéance", "Deadline"), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(3L to "3 mois", 6L to "6 mois", 12L to "1 an", 24L to "2 ans").forEach { (months, label) ->
+                listOf(3L to tr("3 mois", "3 months"), 6L to tr("6 mois", "6 months"), 12L to tr("1 an", "1 year"), 24L to tr("2 ans", "2 years")).forEach { (months, label) ->
                     val d = today.plusMonths(months)
                     FilterChip(
                         selected = deadline == d,
@@ -207,15 +208,15 @@ fun GoalEditorScreen(vm: MainViewModel, goalId: Long?, onDone: () -> Unit) {
                 value = deadline.formatLong(),
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Date limite") },
-                trailingIcon = { IconButton(onClick = { showPicker = true }) { Icon(Icons.Outlined.CalendarMonth, "Choisir la date") } },
+                label = { Text(tr("Date limite", "Deadline")) },
+                trailingIcon = { IconButton(onClick = { showPicker = true }) { Icon(Icons.Outlined.CalendarMonth, tr("Choisir la date", "Pick a date")) } },
                 isError = submitted && deadlineError != null,
                 supportingText = { if (submitted && deadlineError != null) Text(deadlineError) },
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Text("Je mets de l'argent de côté chaque…", style = MaterialTheme.typography.titleMedium)
-            val options = listOf(SavingFrequency.DAILY to "Jour", SavingFrequency.WEEKLY to "Semaine", SavingFrequency.MONTHLY to "Mois")
+            Text(tr("Je mets de l'argent de côté chaque…", "I put money aside every…"), style = MaterialTheme.typography.titleMedium)
+            val options = listOf(SavingFrequency.DAILY to tr("Jour", "Day"), SavingFrequency.WEEKLY to tr("Semaine", "Week"), SavingFrequency.MONTHLY to tr("Mois", "Month"))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 options.forEachIndexed { i, (f, label) ->
                     SegmentedButton(
@@ -237,20 +238,20 @@ fun GoalEditorScreen(vm: MainViewModel, goalId: Long?, onDone: () -> Unit) {
                 val plan = Savings.plan(preview, saved, today)
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("$emoji Votre plan", style = MaterialTheme.typography.labelLarge)
+                        Text(tr("$emoji Votre plan", "$emoji Your plan"), style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "${formatMoney(plan.perPeriodCents)} par ${frequency.unit}",
+                            tr("${formatMoney(plan.perPeriodCents)} par ${frequency.unit}", "${formatMoney(plan.perPeriodCents)} per ${frequency.unit}"),
                             style = MaterialTheme.typography.headlineMedium,
                         )
                         val n = plan.periodsLeft
                         Text(
-                            "pendant $n ${if (n > 1) frequency.unitPlural else frequency.unit} pour atteindre ${formatMoney(targetCents)} le ${deadline.formatLong()}",
+                            tr("pendant $n ${if (n > 1) frequency.unitPlural else frequency.unit} pour atteindre ${formatMoney(targetCents)} le ${deadline.formatLong()}", "for $n ${if (n > 1) frequency.unitPlural else frequency.unit} to reach ${formatMoney(targetCents)} by ${deadline.formatLong()}"),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         if (saved > 0) {
                             Text(
-                                "Compte tenu des ${formatMoney(saved)} déjà mis de côté.",
+                                tr("Compte tenu des ${formatMoney(saved)} déjà mis de côté.", "Taking into account the ${formatMoney(saved)} already saved."),
                                 style = MaterialTheme.typography.labelMedium,
                             )
                         }
@@ -277,7 +278,7 @@ fun GoalEditorScreen(vm: MainViewModel, goalId: Long?, onDone: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = MaterialTheme.shapes.medium,
-            ) { Text(if (goalId == null) "Créer l'objectif" else "Enregistrer", style = MaterialTheme.typography.titleMedium) }
+            ) { Text(if (goalId == null) tr("Créer l'objectif", "Create goal") else tr("Enregistrer", "Save"), style = MaterialTheme.typography.titleMedium) }
 
             Spacer(Modifier.height(24.dp))
         }
@@ -297,7 +298,7 @@ fun GoalEditorScreen(vm: MainViewModel, goalId: Long?, onDone: () -> Unit) {
                     showPicker = false
                 }) { Text("OK") }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text(tr("Annuler", "Cancel")) } },
         ) { DatePicker(state) }
     }
 }

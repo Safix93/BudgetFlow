@@ -1,5 +1,6 @@
 package com.budgetflow.app.ui.screens
 
+import com.budgetflow.app.i18n.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -80,10 +81,10 @@ fun GoalDetailScreen(
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(goalItem?.goal?.name ?: "") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") } },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Retour", "Back")) } },
             actions = {
-                IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, "Modifier") }
-                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, "Supprimer") }
+                IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, tr("Modifier", "Edit")) }
+                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, tr("Supprimer", "Delete")) }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             windowInsets = WindowInsets(0, 0, 0, 0),
@@ -108,11 +109,11 @@ fun GoalDetailScreen(
                         ProgressRing(p.progress, p.reached, g.emoji)
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            "Vous êtes à ${(p.progress * 100).toInt()} % de votre objectif",
+                            tr("Vous êtes à ${(p.progress * 100).toInt()} % de votre objectif", "You're at ${(p.progress * 100).toInt()}% of your goal"),
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            "${formatMoney(p.savedCents)} sur ${formatMoney(p.targetCents)}",
+                            tr("${formatMoney(p.savedCents)} sur ${formatMoney(p.targetCents)}", "${formatMoney(p.savedCents)} of ${formatMoney(p.targetCents)}"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(16.dp))
@@ -129,14 +130,14 @@ fun GoalDetailScreen(
                     Column(Modifier.padding(16.dp)) {
                         Text(planSentence(p, g.frequency), style = MaterialTheme.typography.titleMedium, color = planColor(p))
                         Spacer(Modifier.height(10.dp))
-                        InfoLine("Reste à épargner", formatMoney(p.remainingCents))
-                        InfoLine("Rythme choisi", g.frequency.label)
-                        InfoLine("Échéance", g.deadline.formatLong())
+                        InfoLine(tr("Reste à épargner", "Left to save"), formatMoney(p.remainingCents))
+                        InfoLine(tr("Rythme choisi", "Saving rhythm"), g.frequency.label)
+                        InfoLine(tr("Échéance", "Deadline"), g.deadline.formatLong())
                         if (!p.reached && !p.overdue) {
                             val ahead = p.aheadCents
                             InfoLine(
-                                "Par rapport au plan",
-                                if (ahead >= 0) "En avance de ${formatMoney(ahead)}" else "En retard de ${formatMoney(-ahead)}",
+                                tr("Par rapport au plan", "Compared with the plan"),
+                                if (ahead >= 0) tr("En avance de ${formatMoney(ahead)}", "${formatMoney(ahead)} ahead") else tr("En retard de ${formatMoney(-ahead)}", "${formatMoney(-ahead)} behind"),
                                 if (ahead >= 0) Success else Danger,
                             )
                         }
@@ -145,12 +146,12 @@ fun GoalDetailScreen(
             }
 
             item {
-                Text("Historique", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                Text(tr("Historique", "History"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
             }
             if (movements.isEmpty()) {
                 item {
                     Text(
-                        "Aucun mouvement pour l'instant. Touchez « Ajouter » quand vous mettez de l'argent de côté.",
+                        tr("Aucun mouvement pour l'instant. Touchez « Ajouter » quand vous mettez de l'argent de côté.", "No entries yet. Tap “Add” whenever you put money aside."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -190,31 +191,34 @@ fun GoalDetailScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Supprimer l'objectif ?") },
-            text = { Text("L'objectif et tout son historique seront supprimés.") },
+            title = { Text(tr("Supprimer l'objectif ?", "Delete this goal?")) },
+            text = { Text(tr("L'objectif et tout son historique seront supprimés.", "The goal and its whole history will be deleted.")) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     vm.deleteGoal(goalId)
                     onBack()
-                }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                }) { Text(tr("Supprimer", "Delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Annuler", "Cancel")) } },
         )
     }
 
     movementToDelete?.let { m ->
         AlertDialog(
             onDismissRequest = { movementToDelete = null },
-            title = { Text("Annuler ce mouvement ?") },
-            text = { Text("${if (m.amountCents >= 0) "+" else "−"}${formatMoney(kotlin.math.abs(m.amountCents))} du ${m.date.formatDay()} sera retiré de l'historique.") },
+            title = { Text(tr("Annuler ce mouvement ?", "Undo this entry?")) },
+            text = {
+                val amount = (if (m.amountCents >= 0) "+" else "−") + formatMoney(kotlin.math.abs(m.amountCents))
+                Text(tr("$amount du ${m.date.formatDay()} sera retiré de l'historique.", "$amount from ${m.date.formatDay()} will be removed from the history."))
+            },
             confirmButton = {
                 TextButton(onClick = {
                     vm.deleteMovement(m)
                     movementToDelete = null
-                }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                }) { Text(tr("Supprimer", "Delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { movementToDelete = null }) { Text("Garder") } },
+            dismissButton = { TextButton(onClick = { movementToDelete = null }) { Text(tr("Garder", "Keep")) } },
         )
     }
 }
@@ -252,7 +256,7 @@ private fun MovementRow(m: GoalMovement, onDelete: () -> Unit) {
     val positive = m.amountCents >= 0
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(if (positive) "Argent ajouté" else "Argent retiré", style = MaterialTheme.typography.bodyLarge)
+            Text(if (positive) tr("Argent ajouté", "Money added") else tr("Argent retiré", "Money withdrawn"), style = MaterialTheme.typography.bodyLarge)
             Text(m.date.formatDay(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(
@@ -260,6 +264,6 @@ private fun MovementRow(m: GoalMovement, onDelete: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             color = if (positive) Success else Danger,
         )
-        IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, "Supprimer le mouvement", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, tr("Supprimer le mouvement", "Delete entry"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
