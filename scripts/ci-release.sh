@@ -10,7 +10,12 @@ if [ -z "${KEYSTORE_BASE64:-}" ]; then
   exit 1
 fi
 
-export VERSION_NAME="${TAG#v}"
+# Tag « v1.2.3 » → version 1.2.3 ; tout autre tag → version 1.0.<numéro d'exécution>
+if [[ "$TAG" =~ ^v?([0-9]+(\.[0-9]+)*)$ ]]; then
+  export VERSION_NAME="${BASH_REMATCH[1]}"
+else
+  export VERSION_NAME="1.0.${RUN_NUMBER}"
+fi
 export VERSION_CODE="${RUN_NUMBER}"
 trap 'rm -f app/release.jks keystore.properties' EXIT
 
