@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">BudgetFlow</string>
     <string name="channel_budget_name">Alertes budget</string>
-    <string name="channel_budget_desc">Prévient lorsque 50 %, 75 % ou 100 % du budget mensuel est atteint</string>
+    <string name="channel_budget_desc" formatted="false">Prévient lorsque 50 %, 75 % ou 100 % du budget mensuel est atteint</string>
 </resources>
