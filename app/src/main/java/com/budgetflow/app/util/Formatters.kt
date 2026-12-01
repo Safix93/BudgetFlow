@@ -49,6 +49,9 @@ fun LocalDate.formatDay(): String {
     }
 }
 
+private val LONG_FMT = DateTimeFormatter.ofPattern("d MMMM yyyy", FR)
+fun LocalDate.formatLong(): String = format(LONG_FMT)
+
 fun YearMonth.labelLong(): String =
     month.getDisplayName(TextStyle.FULL, FR).replaceFirstChar { it.titlecase(FR) } + " " + year
 

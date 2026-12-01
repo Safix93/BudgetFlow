@@ -9,15 +9,20 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import com.budgetflow.app.BudgetFlowApp
 import com.budgetflow.app.data.Expense
+import com.budgetflow.app.data.Goal
+import com.budgetflow.app.data.GoalMovement
 import com.budgetflow.app.data.Settings
 import com.budgetflow.app.data.ThemeMode
 import com.budgetflow.app.domain.Analytics
+import com.budgetflow.app.domain.GoalItem
+import com.budgetflow.app.domain.Savings
 import com.budgetflow.app.domain.MonthSummary
 import com.budgetflow.app.domain.Insights
 import com.budgetflow.app.domain.StatsData
 import com.budgetflow.app.export.ExportFormat
 import com.budgetflow.app.export.Exporter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +70,31 @@ class MainViewModel(private val app: BudgetFlowApp) : ViewModel() {
     val insights: StateFlow<Insights?> = combine(expenses, settingsRepo.settings) { list, s ->
         Analytics.insights(list, s.monthlyBudgetCents)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // ---------- Objectifs d'épargne ----------
+    private val goalRepo = app.goals
+
+    val goals: StateFlow<List<GoalItem>?> = goalRepo.goals
+        .map { list -> list.map { GoalItem(it.goal, Savings.plan(it.goal, it.savedCents)) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun goal(id: Long): Flow<GoalItem?> =
+        goalRepo.goal(id).map { it?.let { g -> GoalItem(g.goal, Savings.plan(g.goal, g.savedCents)) } }
+
+    fun movements(goalId: Long): Flow<List<GoalMovement>> = goalRepo.movements(goalId)
+
+    suspend fun loadGoal(id: Long): Goal? = goalRepo.getGoal(id)
+
+    fun saveGoal(goal: Goal, alreadySavedCents: Long) = viewModelScope.launch {
+        if (goal.id == 0L) goalRepo.create(goal, alreadySavedCents) else goalRepo.update(goal)
+    }
+
+    fun deleteGoal(id: Long) = viewModelScope.launch { goalRepo.delete(id) }
+
+    /** + (montant positif) ou − (montant négatif). */
+    fun moveMoney(goalId: Long, amountCents: Long) = viewModelScope.launch { goalRepo.move(goalId, amountCents) }
+
+    fun deleteMovement(movement: GoalMovement) = viewModelScope.launch { goalRepo.deleteMovement(movement) }
 
     // ---------- Actions ----------
     suspend fun load(id: Long): Expense? = repo.getById(id)

@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
@@ -13,9 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -44,6 +46,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.budgetflow.app.ui.screens.AddExpenseScreen
+import com.budgetflow.app.ui.screens.GoalDetailScreen
+import com.budgetflow.app.ui.screens.GoalEditorScreen
+import com.budgetflow.app.ui.screens.GoalsScreen
 import com.budgetflow.app.ui.screens.HistoryScreen
 import com.budgetflow.app.ui.screens.HomeScreen
 import com.budgetflow.app.ui.screens.SettingsScreen
@@ -52,13 +57,16 @@ import kotlinx.coroutines.launch
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Accueil", Icons.Outlined.Home),
-    ADD("add", "Ajouter", Icons.Outlined.AddCircleOutline),
     HISTORY("history", "Historique", Icons.AutoMirrored.Outlined.List),
     STATS("stats", "Stats", Icons.Outlined.PieChart),
+    GOALS("goals", "Objectifs", Icons.Outlined.Savings),
     SETTINGS("settings", "Réglages", Icons.Outlined.Settings),
 }
 
+private const val ADD = "add"
 private const val EDIT = "edit/{id}"
+private const val GOAL = "goal/{id}"
+private const val GOAL_EDIT = "goal-edit/{id}" // id = 0 : nouvel objectif
 
 @Composable
 fun BudgetFlowRoot(vm: MainViewModel) {
@@ -71,7 +79,7 @@ fun BudgetFlowRoot(vm: MainViewModel) {
     // Tablette / paysage large : rail latéral + contenu sur 2 colonnes
     val isWide = LocalConfiguration.current.screenWidthDp >= 600
     val columns = if (isWide) 2 else 1
-    val showChrome = route != EDIT
+    val showChrome = route == null || Tab.entries.any { it.route == route }
 
     fun go(tab: Tab) = nav.navigateTab(tab.route)
 
@@ -80,13 +88,13 @@ fun BudgetFlowRoot(vm: MainViewModel) {
             NavigationRail(
                 header = {
                     ExtendedFloatingActionButton(
-                        onClick = { go(Tab.ADD) },
+                        onClick = { nav.navigate(ADD) },
                         icon = { Icon(Icons.Filled.Add, null) },
-                        text = { Text("Ajouter") },
+                        text = { Text("Dépense") },
                     )
                 },
             ) {
-                Tab.entries.filter { it != Tab.ADD }.forEach { tab ->
+                Tab.entries.forEach { tab ->
                     NavigationRailItem(
                         selected = route == tab.route,
                         onClick = { go(tab) },
@@ -101,6 +109,21 @@ fun BudgetFlowRoot(vm: MainViewModel) {
             modifier = Modifier.weight(1f),
             snackbarHost = { SnackbarHost(snackbar) },
             containerColor = MaterialTheme.colorScheme.background,
+            floatingActionButton = {
+                // « + Dépense » sur l'accueil et l'historique, « + Objectif » sur les objectifs
+                val fab = when (route) {
+                    Tab.HOME.route, Tab.HISTORY.route -> if (isWide) null else "Dépense"
+                    Tab.GOALS.route -> "Objectif"
+                    else -> null
+                }
+                AnimatedVisibility(fab != null, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+                    ExtendedFloatingActionButton(
+                        onClick = { if (route == Tab.GOALS.route) nav.navigate("goal-edit/0") else nav.navigate(ADD) },
+                        icon = { Icon(Icons.Filled.Add, null) },
+                        text = { Text(fab ?: "") },
+                    )
+                }
+            },
             bottomBar = {
                 Column {
                     AnimatedVisibility(
@@ -134,22 +157,27 @@ fun BudgetFlowRoot(vm: MainViewModel) {
                 composable(Tab.HOME.route) {
                     HomeScreen(vm, columns, onSeeAll = { go(Tab.HISTORY) }, onEdit = { nav.navigate("edit/$it") })
                 }
-                composable(Tab.ADD.route) {
-                    AddExpenseScreen(vm, expenseId = null) { saved, _ ->
-                        if (saved) {
-                            scope.launch { snackbar.showSnackbar("Dépense ajoutée ✅") }
-                            go(Tab.HOME)
-                        }
-                    }
-                }
                 composable(Tab.HISTORY.route) {
                     HistoryScreen(vm, snackbar, onEdit = { nav.navigate("edit/$it") })
                 }
                 composable(Tab.STATS.route) {
                     StatsScreen(vm, columns)
                 }
+                composable(Tab.GOALS.route) {
+                    GoalsScreen(
+                        vm, columns, snackbar,
+                        onOpen = { nav.navigate("goal/$it") },
+                        onCreate = { nav.navigate("goal-edit/0") },
+                    )
+                }
                 composable(Tab.SETTINGS.route) {
                     SettingsScreen(vm, snackbar)
+                }
+                composable(ADD) {
+                    AddExpenseScreen(vm, expenseId = null) { saved, _ ->
+                        if (saved) scope.launch { snackbar.showSnackbar("Dépense ajoutée ✅") }
+                        nav.popBackStack()
+                    }
                 }
                 composable(EDIT, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
                     val id = entry.arguments?.getLong("id") ?: return@composable
@@ -157,6 +185,18 @@ fun BudgetFlowRoot(vm: MainViewModel) {
                         if (saved) scope.launch { snackbar.showSnackbar("Dépense modifiée ✅") }
                         nav.popBackStack()
                     }
+                }
+                composable(GOAL, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                    val id = entry.arguments?.getLong("id") ?: return@composable
+                    GoalDetailScreen(
+                        vm, id, snackbar,
+                        onBack = { nav.popBackStack() },
+                        onEdit = { nav.navigate("goal-edit/$id") },
+                    )
+                }
+                composable(GOAL_EDIT, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                    val id = entry.arguments?.getLong("id") ?: 0L
+                    GoalEditorScreen(vm, goalId = id.takeIf { it != 0L }) { nav.popBackStack() }
                 }
             }
         }
